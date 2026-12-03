@@ -61,6 +61,8 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 
 ## Pending
 
+- Process Map (Lovable): database and sign-in built; the map screen is waiting on Lovable credits. See `apps/process-map/STATUS.md`.
+
 
 - Chief of Staff phase 2: Ops Guru is done (Dec 3). Next: the same sign-off link for the other Gurus.
 
