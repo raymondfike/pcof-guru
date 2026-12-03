@@ -317,6 +317,11 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
 .cos .rules .panel{margin-top:16px}
 .cos .rules ul{margin:8px 0 0;padding-left:18px;display:grid;gap:6px}
 .cos .sw-task{background:var(--task)} .cos .sw-red{background:var(--bad)} .cos .sw-gray{background:var(--done)}
+.cos .tag-vsb{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:4px;background:var(--accent);color:#fff;margin-right:6px;vertical-align:1px}
+.cos .tag-steph{font-size:12px;color:var(--muted);white-space:nowrap}
+.cos .tlist a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.cos .tlist li.steph{border-left-color:var(--muted)}
+.cos .prep-meta{font-size:12px;color:var(--muted);white-space:nowrap}
 .cos .trash{font-size:13px;color:var(--muted);margin:8px 0 0}
 @media (max-width:1060px){.cos .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.cos .two,.cos .rules{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){.cos .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cos .agenda li{grid-template-columns:74px minmax(0,1fr)}.cos .bars2 .row{grid-template-columns:100px minmax(0,1fr) 34px}.cos .hide-sm{display:none}}
@@ -2376,15 +2381,16 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
 /* ==== modules/cos/cos.js ==== */
 /* PCOF Guru · Chief of Staff Guru module ("Clyde")
  * Owns collections: cos_briefs/{YYYY-MM-DD} (one doc per morning run), cos_settings/main
- * Written by:       the PCOF Morning Run scheduled task (5:15 AM Central), via ArtifactData.
- * Reads shared:     nothing yet. Read-only in the app; the calendar and Gmail stay the source of truth.
+ * Written by:       the PCOF Morning Run scheduled task (5:15 AM Central), via ArtifactData. v3, Dec 3, 2026.
+ * Reads shared:     nothing yet. Read-only in the app; Asana (tasks), the calendar (TO-DO blocks) and Gmail stay the source of truth.
  *
  * cos_briefs doc shape:
- *   { date, runAt, ok, practice, briefUrl, push,
+ *   { date, runAt, ok, practice, briefUrl, stephenBriefUrl, push,
  *     calendar: [{start, end, title, where, kind: meeting|job|task|red}],
- *     followUps: [{from, ask, link}],
+ *     followUps: [{from, ask, link, vsb}],
  *     leads: [{name, phone, city, zip, note, status: new|callback|booked|referred, link}],
- *     tasks: { carried: [{title, from, at, red}], created: [{title, at, red}] },
+ *     tasks: { carried: [{title, from, at, red, link}], created: [{title, at, red, link}], handedOff: [{title, due, link}], grayed, stillOpen },
+ *     presets: [{kind: consult|colors|materials|jobstart|walkthrough, event, when, task, link, steps, done, flag}],
  *     callLog: { file, weekOf, total, solicitors, hangups, real, appts, rate, prevRate, outOfTerritory: [str], openCallbacks: [str] },
  *     subFlags: [{sub, job, date, missing}],
  *     triage: { threads, labelled, archived, trashed, trashedSenders: [str], notes: [str] },
@@ -2443,7 +2449,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
   }
 
   function emptyState() {
-    return `<div class="empty"><h2>No morning brief yet</h2><p>Every day at 5:15 AM Clyde sorts your inbox, lines up your TASK stack and writes the brief here. The first one lands tomorrow morning. The same brief is also saved to the "Morning Briefs" folder in Drive.</p><a class="btn btn-quiet" href="#cos-rules">See how it works</a></div>`;
+    return `<div class="empty"><h2>No morning brief yet</h2><p>Every day at 5:15 AM Clyde sorts your inbox, places your Asana tasks into TO-DO blocks on the calendar and writes the brief here. The first one lands tomorrow morning. The same brief is also saved to the "Morning Briefs" folder in Drive.</p><a class="btn btn-quiet" href="#cos-rules">See how it works</a></div>`;
   }
 
   /* ----- Today ----- */
@@ -2453,7 +2459,8 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     const ds = dates();
     const isToday = b.date === todayStr();
     const t = b.tasks || {}, carried = arr(t.carried), created = arr(t.created);
-    const fu = arr(b.followUps), leads = arr(b.leads), subs = arr(b.subFlags), cl = b.callLog || null, tr = b.triage || {};
+    const handed = arr(t.handedOff), presets = arr(b.presets);
+    const fu = arr(b.followUps).slice().sort((x, y) => (y.vsb ? 1 : 0) - (x.vsb ? 1 : 0)), leads = arr(b.leads), subs = arr(b.subFlags), cl = b.callLog || null, tr = b.triage || {};
     const cal = arr(b.calendar);
     const firstMeeting = cal.find(c => c.kind === "meeting" || c.kind === "job");
     const picker = `<label class="mpick"><span class="sr">Brief date</span><select id="cos-day" data-act="day">${ds.map(d => `<option value="${d}" ${d === b.date ? "selected" : ""}>${esc(longDay(d))}${d === todayStr() ? " · today" : ""}</option>`).join("")}</select></label>`;
@@ -2464,12 +2471,12 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     if (!isToday && ds[0] === b.date && !b.practice) flags.push({ level: "info", title: "Showing the most recent brief", body: "Today's run hasn't written a brief yet." });
 
     return `
-      <div class="runbar">${picker}${b.briefUrl ? `<a class="btn btn-quiet" href="${esc(b.briefUrl)}" target="_blank" rel="noopener">Open in Drive ↗</a>` : ""}<span class="muted small">Run ${esc(F.date(b.runAt))}${b.ok === false ? " · partial" : ""}</span></div>
+      <div class="runbar">${picker}${b.briefUrl ? `<a class="btn btn-quiet" href="${esc(b.briefUrl)}" target="_blank" rel="noopener">Open in Drive ↗</a>` : ""}${b.stephenBriefUrl ? `<a class="btn btn-quiet" href="${esc(b.stephenBriefUrl)}" target="_blank" rel="noopener">Stephen's brief ↗</a>` : ""}<span class="muted small">Run ${esc(F.date(b.runAt))}${b.ok === false ? " · partial" : ""}</span></div>
       ${flags.map(f => `<div class="flag flag-${f.level}" style="margin-top:12px"><div><strong>${esc(f.title)}</strong><p>${esc(f.body)}</p></div></div>`).join("")}
       <section class="kpis" aria-label="Today at a glance">
         <div class="kpi"><div class="kpi-label">First appointment</div><div class="kpi-val" style="font-size:22px">${firstMeeting ? esc(firstMeeting.start) : "—"}</div><div class="kpi-sub">${firstMeeting ? esc(firstMeeting.title) : "Nothing on the calendar"}</div></div>
-        <div class="kpi"><div class="kpi-label">Needs Ray</div><div class="kpi-val">${fu.length}</div><div class="kpi-sub">RAY FOLLOW UP emails in the inbox</div></div>
-        <div class="kpi"><div class="kpi-label">TASK stack</div><div class="kpi-val">${carried.length + created.length}</div><div class="kpi-sub">${carried.length} carried over · ${created.length} new</div></div>
+        <div class="kpi"><div class="kpi-label">Needs Ray</div><div class="kpi-val">${fu.length}</div><div class="kpi-sub">${fu.some(f => f.vsb) ? `${fu.filter(f => f.vsb).length} from VSB · ` : ""}RAY FOLLOW UP emails</div></div>
+        <div class="kpi"><div class="kpi-label">To-do (Asana)</div><div class="kpi-val">${carried.length + created.length}</div><div class="kpi-sub">${carried.length} carried over · ${created.length} new${handed.length ? ` · ${handed.length} with Stephen` : ""}</div></div>
         <div class="kpi"><div class="kpi-label">New leads</div><div class="kpi-val">${leads.length}</div><div class="kpi-sub">${leads.filter(l => l.status === "callback").length} callbacks open</div></div>
         <div class="kpi"><div class="kpi-label">Sub paperwork</div><div class="kpi-val">${subs.length}</div><div class="kpi-sub">${subs.length ? "Scheduled subs missing a COI or W-9" : "All scheduled subs covered"}</div></div>
       </section>
@@ -2478,14 +2485,17 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
         <section class="panel"><div class="panel-head"><h2 class="h-sec">${esc(shortDay(b.date))} calendar</h2><div class="legend"><span><i class="sw sw-task"></i>Task</span><span><i class="sw sw-red"></i>Critical</span></div></div>
           ${cal.length ? `<ol class="agenda">${cal.map(c => `<li class="k-${esc(c.kind || "meeting")}"><time>${esc(c.start || "")}${c.end ? `<span>to ${esc(c.end)}</span>` : ""}</time><div class="what"><strong>${esc(c.title)}</strong>${c.where ? `<span>${esc(c.where)}</span>` : ""}</div></li>`).join("")}</ol>` : '<p class="muted">Nothing scheduled.</p>'}</section>
         <section class="panel"><div class="panel-head"><h2 class="h-sec">Needs Ray <span class="count">${fu.length}</span></h2><span class="muted small">Red label in Gmail</span></div>
-          ${fu.length ? `<div class="flags" style="margin-top:0">${fu.map(f => `<div class="flag flag-bad"><div><strong>${esc(f.from)}</strong><p>${esc(f.ask)}</p></div>${f.link ? `<a class="btn btn-quiet" href="${esc(f.link)}" target="_blank" rel="noopener">Open email</a>` : ""}</div>`).join("")}</div>` : '<p class="muted">Nothing flagged. Inbox is clear of follow-ups.</p>'}</section>
+          ${fu.length ? `<div class="flags" style="margin-top:0">${fu.map(f => `<div class="flag flag-bad"><div><strong>${f.vsb ? '<span class="tag-vsb">VSB</span>' : ""}${esc(f.from)}</strong><p>${esc(f.ask)}</p></div>${f.link ? `<a class="btn btn-quiet" href="${esc(f.link)}" target="_blank" rel="noopener">Open email</a>` : ""}</div>`).join("")}</div>` : '<p class="muted">Nothing flagged. Inbox is clear of follow-ups.</p>'}</section>
       </div>
-      <section class="panel"><div class="panel-head"><h2 class="h-sec">TASK stack</h2><div class="legend"><span><i class="sw sw-task"></i>Open (purple)</span><span><i class="sw sw-red"></i>Critical (red)</span><span><i class="sw sw-gray"></i>Done (gray, stays put)</span></div></div>
-        ${carried.length + created.length ? `<div class="two" style="gap:16px">
-          <div><h3 class="h-sec small" style="font-size:14px;margin-bottom:8px">Carried over <span class="count">${carried.length}</span></h3>${carried.length ? `<ul class="tlist">${carried.map(x => `<li class="${x.red ? "red" : ""}"><span>${esc(x.title)}</span><span class="from">from ${esc(shortDay(x.from))}</span>${x.at ? `<span class="at">${esc(x.at)}</span>` : ""}</li>`).join("")}</ul>` : '<p class="muted small">Nothing carried over.</p>'}</div>
-          <div><h3 class="h-sec small" style="font-size:14px;margin-bottom:8px">New this morning <span class="count">${created.length}</span></h3>${created.length ? `<ul class="tlist">${created.map(x => `<li class="${x.red ? "red" : ""}"><span>${esc(x.title)}</span><span class="new">new</span>${x.at ? `<span class="at">${esc(x.at)}</span>` : ""}</li>`).join("")}</ul>` : '<p class="muted small">No new tasks.</p>'}</div>
-        </div>` : '<p class="muted">No tasks on the stack.</p>'}
-        <p class="note-muted">Mark tasks done on the calendar by turning them gray. Anything still purple or red moves to the next morning's stack.</p></section>
+      <section class="panel"><div class="panel-head"><h2 class="h-sec">Today's TO-DO blocks</h2><div class="legend"><span><i class="sw sw-task"></i>Open (purple)</span><span><i class="sw sw-red"></i>Critical (red)</span><span><i class="sw sw-gray"></i>Done (gray, stays put)</span></div></div>
+        ${carried.length + created.length + handed.length ? `<div class="two" style="gap:16px">
+          <div><h3 class="h-sec small" style="font-size:14px;margin-bottom:8px">Carried over <span class="count">${carried.length}</span></h3>${carried.length ? `<ul class="tlist">${carried.map(x => `<li class="${x.red ? "red" : ""}"><span>${tlink(x)}</span><span class="from">from ${esc(shortDay(x.from))}</span>${x.at ? `<span class="at">${esc(x.at)}</span>` : ""}</li>`).join("")}</ul>` : '<p class="muted small">Nothing carried over.</p>'}</div>
+          <div><h3 class="h-sec small" style="font-size:14px;margin-bottom:8px">New this morning <span class="count">${created.length}</span></h3>${created.length ? `<ul class="tlist">${created.map(x => `<li class="${x.red ? "red" : ""}"><span>${tlink(x)}</span><span class="new">new</span>${x.at ? `<span class="at">${esc(x.at)}</span>` : ""}</li>`).join("")}</ul>` : '<p class="muted small">No new tasks.</p>'}
+            ${handed.length ? `<h3 class="h-sec small" style="font-size:14px;margin:14px 0 8px">Handed to Stephen <span class="count">${handed.length}</span></h3><ul class="tlist">${handed.map(x => `<li class="steph"><span>${tlink(x)}</span><span class="tag-steph">→ Stephen${x.due ? " · due " + esc(shortDay(x.due)) : ""}</span></li>`).join("")}</ul>` : ""}</div>
+        </div>` : '<p class="muted">No tasks today.</p>'}
+        <p class="note-muted">Tasks live in Asana; the calendar holds TO-DO blocks that link to them. Check tasks off in Asana. When every task in a block is done, the next run turns the block gray. Anything still open rolls into today's blocks.${t.grayed != null ? ` Last run grayed ${t.grayed} block${t.grayed === 1 ? "" : "s"}${t.stillOpen ? `; ${t.stillOpen} still open` : ""}.` : ""}</p></section>
+      ${presets.length ? `<section class="panel"><div class="panel-head"><h2 class="h-sec">Prep for upcoming events <span class="count">${presets.length}</span></h2><span class="muted small">Preset checklists in Asana</span></div>
+        <ul class="tlist">${presets.map(p => `<li class="${p.flag ? "red" : ""}"><span><strong>${esc(PRESET[p.kind] || "Prep")}</strong> · ${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.event || p.task)}</a>` : esc(p.event || p.task)}${p.flag ? ` <span class="muted small">(${esc(p.flag)})</span>` : ""}</span><span class="prep-meta">${esc(p.when || "")}${p.steps ? ` · ${p.done || 0}/${p.steps} done` : ""}</span></li>`).join("")}</ul></section>` : ""}
       <div class="two">
         <section class="panel"><div class="panel-head"><h2 class="h-sec">Leads and callbacks <span class="count">${leads.length}</span></h2><span class="muted small">Since the last run</span></div>
           ${leads.length ? `<div class="tablewrap"><table class="grid"><thead><tr><th>Lead</th><th>Status</th></tr></thead><tbody>${leads.map(l => `<tr><td><strong>${esc(l.name)}</strong><span class="cell-sub" style="display:block;font-size:12px;color:var(--muted)">${esc([l.phone, l.city, l.zip].filter(Boolean).join(" · "))}${l.note ? " · " + esc(l.note) : ""}</span></td><td>${leadPill(l.status)}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">No new leads overnight.</p>'}</section>
@@ -2502,6 +2512,8 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
       </div>
       ${arr(b.notes).length && b.ok !== false ? `<section class="panel"><h2 class="h-sec">Run notes</h2><ul class="flow" style="font-size:14px">${arr(b.notes).map(n => `<li>${esc(n)}</li>`).join("")}</ul></section>` : ""}`;
   }
+  const PRESET = { consult: "Consult prep", colors: "Colors appointment", materials: "Material pickup", jobstart: "Job start", walkthrough: "Final walk-through" };
+  function tlink(x) { return x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title); }
   function leadPill(s) {
     const m = { new: ["New lead", "st-open"], callback: ["Callback open", "st-contacted"], booked: ["Booked", "st-won"], referred: ["Refer out", "st-lost"], won: ["Sold", "st-won"] }[s] || [s || "—", ""];
     return `<span class="st ${m[1]}">${esc(m[0])}</span>`;
@@ -2535,17 +2547,26 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     return `<div class="rules">
       <section class="panel"><h2 class="h-sec">The morning run</h2><ul>
         <li>Runs every day at 5:15 AM Central, before you're up.</li>
-        <li>Sorts overnight email, lines up tasks, checks sub paperwork and reads last week's Service Center log.</li>
+        <li>Sorts overnight email, places your TO-DO blocks, sets up prep for upcoming events, checks sub paperwork and reads last week's Service Center log.</li>
         <li>Writes the brief here and to the "Morning Briefs" folder in Drive, then sends a short summary to your phone.</li>
         <li>Never sends, replies to or forwards an email.</li></ul></section>
-      <section class="panel"><h2 class="h-sec">Calendar is the task list</h2><ul>
-        <li><strong>TASK:</strong> titles, purple, marked free so estimate slots stay open.</li>
-        <li>Stacked back to back from 8:00 AM.</li>
-        <li>Done: turn it gray. It stays where it was as the record.</li>
-        <li>Not done: purple and red tasks move to the next morning's stack. Red stays red.</li>
-        <li>Red with 🚨 is for hard deadlines within 48 hours.</li></ul></section>
+      <section class="panel"><h2 class="h-sec">Asana holds tasks, the calendar holds TO-DO blocks</h2><ul>
+        <li>Every task lives in Asana, project "Frisco Operations". The calendar gets <strong>TO-DO:</strong> blocks that link each task for that block.</li>
+        <li>Blocks go in the best open spot each day: calls in your drive windows, desk work in a heads-down block. Marked free so estimate slots stay open.</li>
+        <li>Purple is open. Red with 🚨 is for hard deadlines within 48 hours.</li>
+        <li>Check tasks off in Asana. When every task in a block is done, the next run turns that block gray. It stays where it was as the record.</li>
+        <li>Anything not done rolls into today's blocks on its own.</li>
+        <li>Signing off a step in a Guru will close its Asana task (coming in phase 2), so nothing is entered twice.</li></ul></section>
+      <section class="panel"><h2 class="h-sec">Prep for fixed events</h2><ul>
+        <li>Consult (day before): review lead notes, look at the house on Google Maps, check the territory ZIP, confirm the appointment, pre-fill Paint Guru.</li>
+        <li>Colors appointment and material pickup (day before), job start (3 days before), final walk-through (day before).</li>
+        <li>Each is one Asana task with a checklist, filled in with the customer's details and links.</li></ul></section>
+      <section class="panel"><h2 class="h-sec">Hand-offs to Stephen</h2><ul>
+        <li>Assign the Asana task to Stephen. It stays on your blocks tagged "→ Stephen".</li>
+        <li>Each morning Clyde writes "Stephen Brief" in Drive, starting with what you handed off, with every link. You review it and send it yourself.</li></ul></section>
       <section class="panel"><h2 class="h-sec">Email rules</h2><ul>
-        <li>Red "🚨 RAY FOLLOW UP" for anything that needs you from customers, VSB or Tenet, signatures and tax notices.</li>
+        <li>Red "🚨 RAY FOLLOW UP" for anything that needs you from customers, VSB or Tenet, signatures and tax notices. VSB staff are tagged and listed first.</li>
+        <li>Rainy Day emails get the "Rainy Day" label and are archived.</li>
         <li>Records/Service Center and Records/Housecall Pro get filed and archived.</li>
         <li>Callbacks stay in the inbox unless the person is already booked.</li>
         <li>Sub paperwork goes under Subs/&lt;name&gt;.</li>
@@ -2567,7 +2588,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
   }
 
   PCOF.registerModule({
-    id: "cos", code: "PCOF-04", name: "Chief of Staff", tagline: "Clyde's morning brief: inbox, TASK stack, leads and sub paperwork",
+    id: "cos", code: "PCOF-04", name: "Chief of Staff", tagline: "Clyde's morning brief: inbox, TO-DO blocks, event prep and Stephen's hand-offs",
     tokens: VIEWS.map(v => v.token), home: "cos",
     mount(el) {
       S.root = el; el.classList.add("cos", "sg");
