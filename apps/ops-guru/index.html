@@ -75,6 +75,14 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:60
 .grp h4 small{font-weight:500;color:var(--muted)}
 .chk{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;border-radius:6px;cursor:pointer}
 .chk:hover{background:var(--panel)}
+.crow{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap}.crow .chk{flex:1 1 260px;min-width:0}
+.asn{display:flex;gap:6px;align-items:center;padding-top:5px;flex-wrap:wrap}
+.asn button{font:600 13px Barlow,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:4px 9px;min-height:32px;cursor:pointer}
+.asn button:hover{border-color:var(--ink)}.asn button:disabled{opacity:.55;cursor:wait}
+.asn a{font:600 13px Barlow,sans-serif;color:var(--red);white-space:nowrap}
+.asn .st{font-size:12px;font-weight:600;padding:2px 7px;border-radius:99px;background:var(--panel);color:var(--muted);white-space:nowrap}
+.asn .st.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.asn .st.w{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
 .chk input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--ok)}
 .chk.on span{color:var(--muted);text-decoration:line-through}
 .row{display:grid;gap:8px;align-items:center;margin-bottom:8px}
@@ -152,6 +160,13 @@ const STAGES=[
 const COLS=[...STAGES.map(s=>({k:s.k,n:s.n})),{k:'warr',n:'Warranty'}];
 const ALL=STAGES.flatMap(s=>s.t);
 const NAME=Object.fromEntries([...COLS.map(c=>[c.k,c.n]),['closed','Closed'],['decom','Move Guru']]);
+const AS={server:'Asana',project:'1220937299370410',section:'1220937553244147',stephen:'1217244805420253',
+ board:'https://claude.ai/artifact/UWBZ3XeWBPFwjjbqhEPv69'};
+let mcp=null;const aState={},aBusy={};
+const aUrl=g=>`https://app.asana.com/0/0/${encodeURIComponent(g)}/f`;
+function findGid(v){if(!v||typeof v!=='object')return null;if(Array.isArray(v)){for(const x of v){const g=findGid(x);if(g)return g}return null}
+ if(typeof v.gid==='string'&&/^\d+$/.test(v.gid))return v;for(const k of ['succeeded','data','task','tasks']){if(v[k]){const g=findGid(v[k]);if(g)return g}}return null}
+function aErr(e){const c=e?.code;return c==='needs_reauth'?'Reconnect Asana in claude.ai Settings → Connectors.':c==='server_not_connected'?'Add the Asana connector in claude.ai Settings → Connectors.':c==='not_in_manifest'||c==='approval_required'?'Ops Guru needs your OK to use Asana. Try again and choose Allow.':c==='blocked_by_policy'?'Your organization blocks this Asana action.':c==='tool_error'?'Asana refused that: '+(e.message||'unknown reason').slice(0,160):'Couldn\'t reach Asana. Try again in a moment.'}
 const jobs=new Map();let db=null,openId=null,showClosed=false,readOnly=false,loaded=false;
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const iso=d=>d.toISOString().slice(0,10);
@@ -196,6 +211,45 @@ function render(){
 }
 function fld(j,f,label,type='text',extra=''){return `<label class="f">${label}<input data-f="${f}" type="${type}" value="${esc(j[f])}" ${extra}></label>`}
 function link(j,f,label){const v=j[f]||'';return `<label class="f">${label}<input data-f="${f}" type="url" placeholder="https://" value="${esc(v)}">${/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener">Open</a>`:''}</label>`}
+function asnCell(j,id){
+ const l=j.asana?.[id];
+ if(l?.gid){const st=aState[l.gid],on=!!j.checks?.[id];
+  let chip='';if(st==='err')chip='<span class="st w">Not found in Asana</span>';else if(st){chip=st.completed?(on?'<span class="st ok">Closed in Asana</span>':'<span class="st w">Done in Asana, sign off?</span>'):(on?'<span class="st w">Still open in Asana</span>':`<span class="st">Open${st.who?' · '+esc(st.who):''}</span>`)}
+  return `<span class="asn">${chip}<a href="${esc(aUrl(l.gid))}" target="_blank" rel="noopener">Asana ↗</a>${st&&!st.completed&&on&&!readOnly?`<button type="button" data-async="${id}">Close it</button>`:''}</span>`}
+ if(!mcp||readOnly||j.checks?.[id]||j.type==='decom')return '';
+ const b=aBusy[j.id+id];
+ return `<span class="asn"><button type="button" data-asend="${id}" data-who="me"${b?' disabled':''}>${b?'Sending…':'+ Asana'}</button><button type="button" data-asend="${id}" data-who="stephen"${b?' disabled':''}>→ Stephen</button></span>`;
+}
+async function aSend(jid,id,who){
+ const j0=jobs.get(jid);if(!j0||!mcp)return;const step=ALL.find(([k])=>k===id)?.[1]||id;
+ aBusy[jid+id]=1;detail();
+ const due=(()=>{const s=pd(j0.start);if(s&&s>today()&&['col_appt','col_conf','sch_len','sch_dates','crew_prop','crew_offer','crew_acc','mat_order','mat_get','mat_site'].includes(id)){const d=new Date(s);d.setDate(d.getDate()-(id.startsWith('mat')?2:3));return d<today()?iso(today()):iso(d)}return iso(today())})();
+ const nb=x=>esc(x).replace(/\n/g,' ');
+ const notes=`<body><strong>Mode: Desk</strong>\nJob: ${nb(j0.customer||'')}${j0.address?' · '+nb(j0.address):''}${j0.phone?'\nPhone: '+nb(j0.phone):''}\nOps Guru step: ${nb(step)}\nSign it off in Ops Guru and this task closes: <a href="${AS.board}">Ops Guru</a>\nOps Guru job: ${nb(jid)} · step: ${nb(id)}</body>`;
+ try{
+  const r=await mcp.callTool(AS.server,'create_tasks',{default_project:AS.project,tasks:[{name:`${j0.customer||'Job'}: ${step}`,assignee:who==='stephen'?AS.stephen:'me',section_id:AS.section,due_on:due,html_notes:notes}]});
+  const t=findGid(r?.payload);if(!t)throw{code:'tool_error',message:'No task came back.'};
+  const j=clone(jobs.get(jid));(j.asana??={})[id]={gid:t.gid,who,created:new Date().toISOString()};
+  aState[t.gid]={completed:false,who:who==='stephen'?'Stephen':''};
+  status(who==='stephen'?'Sent to Asana for Stephen.':'Sent to Asana. It will show on the next TO-DO block.');change(j,true);
+ }catch(e){status(aErr(e),true)}
+ delete aBusy[jid+id];detail();
+}
+async function aClose(gid,completed){
+ if(!mcp)return;
+ try{await mcp.callTool(AS.server,'update_tasks',{tasks:[{task:gid,completed}]});aState[gid]={...(aState[gid]||{}),completed};status(completed?'Signed off. The Asana task is closed.':'Reopened. The Asana task is open again.')}
+ catch(e){status(aErr(e)+(completed?' The sign-off is saved; use Close it to retry.':''),true)}
+ if(openId)detail();
+}
+async function aRefresh(j){
+ if(!mcp||!j?.asana)return;
+ await Promise.all(Object.values(j.asana).filter(l=>l?.gid).map(async l=>{
+  try{const r=await mcp.callTool(AS.server,'get_task',{task_id:l.gid,include_comments:false,include_subtasks:false,opt_fields:'completed,assignee.name'});
+   const d=r?.payload?.data||r?.payload||{};aState[l.gid]={completed:!!d.completed,who:d.assignee?.name&&!/fike/i.test(d.assignee.name)?d.assignee.name.split(' ')[0]:''}}
+  catch(e){if(e?.code==='tool_error')aState[l.gid]='err'}
+ }));
+ if(openId===j.id)detail();
+}
 function detail(){
  const j=jobs.get(openId);if(!j){closeD();return}
  const st=stageOf(j),ci=COLS.findIndex(c=>c.k===st),e=wEnd(j);
@@ -222,7 +276,8 @@ function detail(){
   <label class="f wide">Scope of work and coating systems<textarea data-f="scope">${esc(j.scope)}</textarea></label>
  </div>
  ${j.type==='decom'?'':`<section><h3>Sign-offs<small>${done(j)}/${ALL.length}</small></h3>
- ${STAGES.map(s=>{const n=s.t.filter(([id])=>j.checks?.[id]).length;return `<div class="grp"><h4>${s.n}<small>${n}/${s.t.length}</small></h4>${s.t.map(([id,t])=>`<label class="chk${j.checks?.[id]?' on':''}"><input type="checkbox" data-c="${id}"${j.checks?.[id]?' checked':''}><span>${t}</span></label>`).join('')}</div>`}).join('')}</section>`}
+ ${STAGES.map(s=>{const n=s.t.filter(([id])=>j.checks?.[id]).length;return `<div class="grp"><h4>${s.n}<small>${n}/${s.t.length}</small></h4>${s.t.map(([id,t])=>`<div class="crow"><label class="chk${j.checks?.[id]?' on':''}"><input type="checkbox" data-c="${id}"${j.checks?.[id]?' checked':''}><span>${t}</span></label>${asnCell(j,id)}</div>`).join('')}</div>`}).join('')}
+ ${mcp?'<p class="now" style="margin-top:8px">Send a step to Asana to put it on the morning TO-DO blocks. Signing it off here closes the Asana task.</p>':''}</section>`}
  <section><h3>Crew offers<small>a decline usually goes to the next crew</small></h3>
   ${offers.length?'<div class="row r-off rh"><span>Crew</span><span>Pay ($)</span><span>Sent</span><span>Status</span><span></span></div>':''}
   ${offers.map((o,i)=>`<div class="row r-off"><input data-l="offers" data-i="${i}" data-k="crew" value="${esc(o.crew)}" placeholder="Crew" aria-label="Crew"><input data-l="offers" data-i="${i}" data-k="pay" type="number" min="0" value="${esc(o.pay)}" placeholder="Pay" aria-label="Pay"><input data-l="offers" data-i="${i}" data-k="sent" type="date" value="${esc(o.sent)}" aria-label="Sent"><select data-l="offers" data-i="${i}" data-k="status" aria-label="Status">${['offered','accepted','declined'].map(s=>`<option${o.status===s?' selected':''}>${s}</option>`).join('')}</select><button class="del" type="button" data-del="offers" data-i="${i}" aria-label="Remove">×</button></div>`).join('')}
@@ -276,7 +331,7 @@ async function save(j){
 }
 function status(t,err){const s=$('#status');s.textContent=t;s.className='note'+(err?' err':'');s.style.color=err?'#ffb3bd':'#c9d3e6';s.hidden=!t}
 function change(j,full){sync(j);j.updated=new Date().toISOString();jobs.set(j.id,j);save(j);render();if(full)detail()}
-function openD(id){openId=id;$('#drawer').hidden=false;$('#scrim').hidden=false;detail();$('#drawer').scrollTop=0}
+function openD(id){openId=id;$('#drawer').hidden=false;$('#scrim').hidden=false;detail();$('#drawer').scrollTop=0;aRefresh(jobs.get(id))}
 function closeD(){openId=null;$('#drawer').hidden=true;$('#scrim').hidden=true}
 const clone=j=>JSON.parse(JSON.stringify(j));
 document.addEventListener('click',ev=>{
@@ -288,6 +343,8 @@ $('#closedBtn').onclick=()=>{showClosed=!showClosed;render()};
 $('#drawer').addEventListener('click',async ev=>{
  const el=ev.target.closest('button');if(!el)return;
  if(el.id==='dClose'){closeD();return}
+ if(el.dataset.asend){aSend(openId,el.dataset.asend,el.dataset.who);return}
+ if(el.dataset.async){const l=jobs.get(openId)?.asana?.[el.dataset.async];if(l?.gid){el.disabled=true;aClose(l.gid,true)}return}
  const j=clone(jobs.get(openId));if(!j)return;
  if(el.dataset.add){(j[el.dataset.add]??=[]).push(el.dataset.add==='offers'?{status:'offered',sent:iso(today())}:el.dataset.add==='callbacks'?{date:iso(today())}:{});change(j,true);return}
  if(el.dataset.del){j[el.dataset.del].splice(+el.dataset.i,1);change(j,true);return}
@@ -298,7 +355,7 @@ $('#drawer').addEventListener('change',ev=>{
  const el=ev.target,j=clone(jobs.get(openId));if(!j)return;
  const val=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?'':Number(el.value)):el.value;
  if(el.dataset.f){j[el.dataset.f]=val;change(j,['type','finalWalk','days'].includes(el.dataset.f))}
- else if(el.dataset.c){(j.checks??={})[el.dataset.c]=val;change(j,true)}
+ else if(el.dataset.c){(j.checks??={})[el.dataset.c]=val;change(j,true);const l=j.asana?.[el.dataset.c];if(l?.gid&&mcp){const st=aState[l.gid];if(!(st&&st!=='err'&&st.completed===!!val))aClose(l.gid,!!val)}}
  else if(el.dataset.l){j[el.dataset.l][+el.dataset.i][el.dataset.k]=val;change(j,el.type==='checkbox'||el.tagName==='SELECT')}
 });
 $('#newBtn').onclick=()=>{if(!db){status('Saving isn\'t available in this view.',true);return}$('#newForm').reset();$('#dlg').showModal()};
@@ -311,6 +368,7 @@ $('#newForm').addEventListener('submit',ev=>{
 });
 render();
 (async()=>{
+ window.claude?.use?.('mcp').then(m=>{mcp=m||null;if(openId){detail();aRefresh(jobs.get(openId))}}).catch(()=>{});
  db=await window.claude?.use?.('db')??null;
  if(!db){status('Saving isn\'t available in this view. Open Ops Guru in claude.ai to use it.',true);$('#newBtn').disabled=true;loaded=true;render();return}
  try{const u=await window.claude.use('user');const c=await u?.can?.('data.write');if(c===false){readOnly=true;$('#newBtn').disabled=true}}catch{}

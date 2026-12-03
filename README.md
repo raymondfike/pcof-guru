@@ -25,7 +25,7 @@ App data (estimates, leads, actuals, jobs) lives in each artifact's database, no
 ## Runtime capabilities declared
 
 - **Paint Guru:** `db` (rule: `data/pricing` read view, write admin), `downloads`, `mcp` (Claude browser, Google Calendar, Gmail, Google Drive), `sample` (images), `user`
-- **Ops Guru:** `db`, `user`
+- **Ops Guru:** `db`, `user`, `mcp` (Asana: `create_tasks`, `update_tasks`, `get_task`)
 - **PCOF Guru:** see the live artifact's stored declaration
 
 ## Guru session rules (decided Dec 2, 2026)
@@ -42,6 +42,7 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
 - Tasks live in Asana ("Frisco Operations", GID 1220937299370410). The calendar gets purple `TO-DO:` blocks that link each task; red 🚨 for hard deadlines. A block turns gray once every task in it is done in Asana; open tasks roll into today's blocks.
 - Event prep presets: one Asana task plus checklist for consults (day before), colors appointments (day before), material pickups (day before), job starts (3 days before) and final walk-throughs (day before).
 - Hand-offs: assign the Asana task to Stephen. It stays on Ray's blocks tagged "→ Stephen" and leads the daily "Stephen Brief" doc, which Ray reviews and sends.
+- Ops Guru sign-offs: "+ Asana" or "→ Stephen" on a step creates its Asana task (This Week, linked in `job.asana[stepId]`). Ticking the step in Ops Guru closes that task; unticking reopens it.
 - Email: never sends. VSB staff are tagged and listed first; Rainy Day mail is labelled and archived.
 
 ## Working rules
@@ -52,6 +53,6 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
 
 ## Pending
 
-- Chief of Staff phase 2: a Guru sign-off (starting with Ops Guru stages) closes its Asana task. Ops Guru needs Asana access first.
+- Chief of Staff phase 2: Ops Guru is done (Dec 3). Next: the same sign-off link for the other Gurus.
 
 - `patches/paint-guru-save-sold-price.patch`: Paint Guru saves each Sold package's price, tier and package so Ops Guru can pick up job values. Written Dec 1, 2026; not yet published to the live app.
