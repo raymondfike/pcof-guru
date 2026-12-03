@@ -340,6 +340,70 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
 @media (max-width:600px){.pv-word{display:none}.grid th,.grid td{padding:8px 6px}.lines .src{display:none}.lines tr.editing .src{display:block}}
 @media (max-width:460px){.kpis{grid-template-columns:minmax(0,1fr)}.kpi-val{font-size:24px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---- Ops Guru ---- */
+.ops .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ops .kpi.hot .kpi-val{color:var(--bad)}
+.ops .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;margin-top:16px;padding-bottom:6px;scroll-snap-type:x proximity}
+.ops .col{background:var(--sunk);border-radius:var(--r);padding:10px;min-height:260px;display:flex;flex-direction:column;gap:8px;scroll-snap-align:start;min-width:0}
+.ops .col h2{font:700 15px/1.2 var(--display);display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px 8px;border-bottom:2px solid var(--line)}
+.ops .col h2 small{font:600 12px/1 var(--body);color:var(--muted)}
+.ops .col.warr h2{border-color:var(--good)}
+.ops .col-empty{border:1px dashed var(--line);border-radius:8px;padding:14px;color:var(--muted);font-size:13px;text-align:center}
+.ops .card{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;box-shadow:var(--shadow);min-width:0}
+.ops .card:hover{border-color:var(--accent)}
+.ops .card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ops .card b{font:700 15px/1.25 var(--display)}
+.ops .card .ad{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ops .card .mt{font-size:12px;color:var(--muted)}
+.ops .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}.ops .bar i{display:block;height:100%;background:var(--good)}
+.ops .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.ops .tags .pill{font-size:11px;padding:4px 7px}
+.ops .pill-info{background:var(--accent-soft);color:var(--accent)}
+.ops .lane{margin-top:18px;border:1px dashed var(--line);border-radius:var(--r);padding:14px 16px;background:var(--surface)}
+.ops .lane p{margin:4px 0 10px;color:var(--muted);font-size:14px}
+.ops .lane .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.ops .foot{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--muted);font-size:13px}
+.ops-scrim{position:fixed;inset:0;background:rgba(5,10,20,.45);z-index:30}
+.ops-d{position:fixed;top:0;right:0;bottom:0;width:min(680px,100%);background:var(--bg);z-index:31;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 18px) max(22px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) 22px;box-shadow:-8px 0 24px rgba(0,0,0,.18)}
+.ops-d .dh{display:flex;gap:10px;align-items:flex-start}
+.ops-d .dh input{font:800 28px/1.15 var(--display);border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:2px 0;width:100%;color:var(--ink)}
+.ops-d .dh input:focus{outline:0;border-color:var(--accent)}
+.ops-d .track{display:flex;gap:3px;margin:12px 0 4px}.ops-d .track span{flex:1;height:8px;border-radius:2px;background:var(--line)}
+.ops-d .track span.d{background:var(--good)}.ops-d .track span.c{background:var(--flag)}
+.ops-d .now{font-size:14px;color:var(--muted);margin:0 0 8px}.ops-d .now b{color:var(--ink)}
+.ops-d section{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
+.ops-d section h3{font:700 17px/1.3 var(--display);margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ops-d section h3 small{font:500 13px var(--body);color:var(--muted)}
+.ops-d .fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.ops-d label.f,.ops-dlg label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.ops-d .f input,.ops-d .f select,.ops-d .f textarea,.ops-d .orow input,.ops-d .orow select,.ops-dlg .f input,.ops-dlg .f select{font-size:15px;font-weight:400;width:100%}
+.ops-d .f textarea{min-height:90px;resize:vertical}
+.ops-d .f a{font-size:13px}
+.ops-d .wide{grid-column:1/-1}
+.ops-d .grp{margin-bottom:10px}.ops-d .grp h4{margin:6px 0 4px;font:600 14px/1.3 var(--body);display:flex;justify-content:space-between}
+.ops-d .grp h4 small{font-weight:500;color:var(--muted)}
+.ops-d .crow{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap}.ops-d .crow .chk{flex:1 1 260px;min-width:0}
+.ops-d .chk{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;border-radius:6px;cursor:pointer}
+.ops-d .chk:hover{background:var(--sunk)}
+.ops-d .chk input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--good)}
+.ops-d .chk.on span{color:var(--muted);text-decoration:line-through}
+.ops-d .asn{display:flex;gap:6px;align-items:center;padding-top:4px;flex-wrap:wrap}
+.ops-d .asn .btn{padding:6px 9px;font-size:13px}
+.ops-d .asn a{font:600 13px/1 var(--body);white-space:nowrap}
+.ops-d .orow{display:grid;gap:8px;align-items:center;margin-bottom:8px}
+.ops-d .r-off{grid-template-columns:2fr 1fr 1.2fr 1.2fr 40px}.ops-d .r-mat{grid-template-columns:2fr .9fr 1fr 1fr 40px}.ops-d .r-hw{grid-template-columns:2fr 1.4fr .8fr auto 40px}.ops-d .r-cb{grid-template-columns:1.1fr 2.4fr auto 40px}
+.ops-d .rh{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.ops-d .ret{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.ops-d .ret input{width:18px;height:18px;accent-color:var(--good)}
+.ops-d .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.ops-d pre.cp{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--sunk);padding:10px;border-radius:6px;font:13px/1.5 var(--mono)}
+.ops-d .danger{color:var(--bad);border-color:var(--bad)}
+.ops-dlg{border:1px solid var(--line);border-radius:12px;padding:22px;width:min(460px,92vw);background:var(--surface);color:var(--ink)}
+.ops-dlg::backdrop{background:rgba(5,10,20,.45)}
+.ops-dlg h3{font:800 22px/1.2 var(--display);margin-bottom:12px}
+.ops-dlg .fgrid{display:grid;gap:10px}
+.ops-dlg .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+@media (max-width:1060px){.ops .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:720px){.ops .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ops .board{grid-auto-columns:82%}.ops-d .fgrid{grid-template-columns:1fr}.ops-d .r-off,.ops-d .r-mat,.ops-d .r-hw,.ops-d .r-cb{grid-template-columns:1fr 1fr}.ops-d .orow .btn-icon{justify-self:end}.ops-d .rh{display:none}.ops-d .orow{padding:8px;border:1px solid var(--line);border-radius:8px}}
 </style>
 
 <div class="app">
@@ -2601,6 +2665,366 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
 })();
 </script>
 <script>
+/* ==== modules/ops/ops.js ==== */
+/* PCOF Guru · Ops Guru module
+ * Owns collection: ops_jobs/{jobId}  (moved here from the standalone Ops Guru artifact, Dec 3, 2026)
+ * Written by: Ray and Stephen in the app; the hourly "Paint Guru → Ops Guru sold-job sync" scheduled task (creates jobs, fills value).
+ * Asana: via the mcp capability (Asana: create_tasks, update_tasks, get_task). A step sent to Asana is linked in job.asana[stepId];
+ *        ticking the step here closes that Asana task, unticking reopens it.
+ * Job shape: {id, customer, address, phone, type: painting|decom, value, days, start, end, pm, crewLead, hcpUrl, asanaUrl, scope,
+ *             checks:{stepId:true}, offers:[{crew,pay,sent,status}], materials:[{item,unit,ordered,final}], hardware:[{item,loc,qty,ret}],
+ *             callbacks:[{date,issue,done}], finalWalk, asana:{stepId:{gid,who,created}}, source:{app,estimateId,packageId,...}, created, updated}
+ */
+(function () {
+  "use strict";
+  const esc = PCOF.esc;
+  const STAGES = [
+    { k: "colors", n: "Colors", t: [["col_appt", "Colors appointment set with customer"], ["col_conf", "Colors confirmed and recorded"]] },
+    { k: "sched", n: "Schedule", t: [["sch_len", "Job length in days set"], ["sch_dates", "Start and finish dates agreed with customer"]] },
+    { k: "crew", n: "Crew", t: [["crew_prop", "Crew proposal built: details, photos, pay, coating systems, scope"], ["crew_offer", "Offered to a crew"], ["crew_acc", "Crew accepted"]] },
+    { k: "mat", n: "Materials", t: [["mat_order", "Materials ordered"], ["mat_get", "Pickup or delivery scheduled"], ["mat_site", "Materials on site"]] },
+    { k: "job", n: "On site", t: [["job_walk", "Scope walk-through with crew lead, PM and customer"], ["job_prep", "Prep complete"], ["job_exec", "Scope of work executed"], ["job_hw", "Removed hardware reinstalled"]] },
+    { k: "close", n: "Closeout", t: [["cl_final", "Final walk-through signed with customer and crew lead"], ["cl_pay", "Final payment collected"], ["cl_review", "Review requested"], ["cl_crew", "Crew paid"], ["cl_qty", "Final material quantities entered"], ["cl_hcp", "Job cost updated in Housecall Pro"]] }
+  ];
+  const COLS = [...STAGES.map(s => ({ k: s.k, n: s.n })), { k: "warr", n: "Warranty" }];
+  const ALL = STAGES.flatMap(s => s.t);
+  const NAME = Object.fromEntries([...COLS.map(c => [c.k, c.n]), ["closed", "Closed"], ["decom", "Move Guru"]]);
+  const AS = { server: "Asana", project: "1220937299370410", section: "1220937553244147", stephen: "1217244805420253", board: "https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae" };
+
+  const S = { root: null, unsub: null, subscribed: false, jobs: new Map(), loaded: false, openId: null, showClosed: false, readOnly: false, mcp: null, mcpAsked: false, keyH: null };
+  const aState = {}, aBusy = {}, writing = {}, dirty = {};
+
+  const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const iso = d => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 6e4); return z.toISOString().slice(0, 10); };
+  const pd = s => { if (!s) return null; const d = new Date(s + "T00:00:00"); return isNaN(d) ? null : d; };
+  const fmt = s => { const d = pd(s); return d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""; };
+  const money = v => v || v === 0 ? "$" + Number(v).toLocaleString("en-US") : "";
+  const days = s => { const d = pd(s); return d ? Math.round((d - today()) / 864e5) : null; };
+  const wEnd = j => { const d = pd(j.finalWalk); if (!d) return null; d.setMonth(d.getMonth() + 12); return d; };
+  const clone = j => JSON.parse(JSON.stringify(j));
+  const $ = sel => S.root ? S.root.querySelector(sel) : null;
+  const drawer = () => document.getElementById("ops-drawer");
+  const toast = (m, bad) => PCOF.toast(m, bad ? "bad" : undefined);
+
+  function stageOf(j) {
+    if (j.type === "decom") return "decom";
+    for (const s of STAGES) if (s.t.some(([id]) => !(j.checks && j.checks[id]))) return s.k;
+    const e = wEnd(j); return e && e >= today() ? "warr" : "closed";
+  }
+  const done = j => ALL.filter(([id]) => j.checks && j.checks[id]).length;
+  function tags(j) {
+    const f = [], st = stageOf(j), dn = days(j.start), ci = COLS.findIndex(c => c.k === st), ck = j.checks || {};
+    if (j.type === "decom") return '<span class="pill pill-info">Move Guru</span>';
+    if (dn !== null && dn <= 7 && dn >= -1 && ci <= 2 && !ck.crew_acc) f.push('<span class="pill pill-bad">Needs crew</span>');
+    if (dn !== null && dn <= 5 && dn >= -1 && !ck.mat_order && ci <= 3) f.push('<span class="pill pill-bad">Order materials</span>');
+    const open = (j.callbacks || []).filter(c => !c.done).length;
+    if (open) f.push(`<span class="pill pill-warn">${open} callback${open > 1 ? "s" : ""} open</span>`);
+    const linked = Object.keys(j.asana || {}).length;
+    if (linked) f.push(`<span class="pill pill-info">${linked} in Asana</span>`);
+    if (st === "warr") { const e = wEnd(j); f.push(`<span class="pill pill-good">Warranty to ${esc(e.toLocaleDateString("en-US", { month: "short", year: "numeric" }))}</span>`); }
+    return f.join("");
+  }
+  function card(j) {
+    const pct = Math.round(done(j) / ALL.length * 100);
+    const mt = [j.start ? "Start " + fmt(j.start) : "No start date", money(j.value)].filter(Boolean).join(" · ");
+    return `<button class="card" type="button" data-open="${esc(j.id)}"><b>${esc(j.customer || "Unnamed job")}</b>${j.address ? `<span class="ad">${esc(j.address)}</span>` : ""}<span class="mt">${esc(mt)}</span>${j.type === "decom" ? "" : `<div class="bar" aria-label="${pct}% of checklist done"><i style="width:${pct}%"></i></div>`}<div class="tags">${tags(j)}</div></button>`;
+  }
+
+  /* ---------------- data ---------------- */
+  function subscribe() {
+    if (S.subscribed || !PCOF.state.ready) return;
+    S.subscribed = true;
+    const c = PCOF.collection("ops_jobs");
+    if (!c) { S.loaded = true; S.readOnly = true; return; }
+    S.unsub = c.onSnapshot(snap => {
+      S.jobs.clear(); snap.docs.forEach(d => S.jobs.set(d.id, Object.assign(clone(d.data()), { id: d.id })));
+      S.loaded = true; render();
+      if (S.openId) { const a = document.activeElement, dr = drawer(); if (!(a && dr && dr.contains(a) && a.matches("input,textarea,select"))) detail(); }
+    }, e => { console.warn("Ops Guru data error", e); S.loaded = true; render(); toast("Couldn't load jobs. Reload to try again.", true); });
+    if (!S.mcpAsked) {
+      S.mcpAsked = true;
+      Promise.resolve(window.claude && window.claude.use ? window.claude.use("mcp") : null).then(m => { S.mcp = m || null; if (S.openId) { detail(); aRefresh(S.jobs.get(S.openId)); } }).catch(() => {});
+    }
+  }
+  function sync(j) {
+    j.checks = j.checks || {};
+    if ((j.offers || []).some(o => o.crew)) j.checks.crew_offer = true;
+    const a = (j.offers || []).find(o => o.status === "accepted");
+    if (a) { j.checks.crew_acc = true; if (!j.crewLead && a.crew) j.crewLead = a.crew; }
+    if (j.checks.cl_final && !j.finalWalk) j.finalWalk = iso(today());
+    if (j.days) j.checks.sch_len = true;
+  }
+  async function save(j) {
+    const c = PCOF.collection("ops_jobs");
+    if (!c || S.readOnly) return;
+    if (writing[j.id]) { dirty[j.id] = j; return; }
+    writing[j.id] = 1;
+    try { await c.doc(j.id).set(JSON.parse(JSON.stringify(j))); }
+    catch (e) {
+      if (e && e.code === "invalid_argument") { S.readOnly = true; toast("You can view jobs but not change them.", true); }
+      else if (e && e.code === "quota_exceeded") toast("The job list is full. Delete old closed jobs to add more.", true);
+      else toast("A change didn't save. Try again in a moment.", true);
+    }
+    writing[j.id] = 0;
+    if (dirty[j.id]) { const d = dirty[j.id]; delete dirty[j.id]; save(d); }
+  }
+  function change(j, full) { sync(j); j.updated = new Date().toISOString(); S.jobs.set(j.id, j); save(j); render(); if (full) detail(); }
+
+  /* ---------------- Asana ---------------- */
+  const aUrl = g => `https://app.asana.com/0/0/${encodeURIComponent(g)}/f`;
+  function findGid(v) {
+    if (!v || typeof v !== "object") return null;
+    if (Array.isArray(v)) { for (const x of v) { const g = findGid(x); if (g) return g; } return null; }
+    if (typeof v.gid === "string" && /^\d+$/.test(v.gid)) return v;
+    for (const k of ["succeeded", "data", "task", "tasks"]) if (v[k]) { const g = findGid(v[k]); if (g) return g; }
+    return null;
+  }
+  function aErr(e) {
+    const c = e && e.code;
+    if (c === "needs_reauth") return "Reconnect Asana in claude.ai Settings → Connectors.";
+    if (c === "server_not_connected") return "Add the Asana connector in claude.ai Settings → Connectors.";
+    if (c === "not_in_manifest" || c === "approval_required") return "PCOF Guru needs your OK to use Asana. Try again and choose Allow.";
+    if (c === "blocked_by_policy") return "Your organization blocks this Asana action.";
+    if (c === "tool_error") return "Asana refused that: " + String(e.message || "unknown reason").slice(0, 160);
+    return "Couldn't reach Asana. Try again in a moment.";
+  }
+  function asnCell(j, id) {
+    const l = j.asana && j.asana[id], on = !!(j.checks && j.checks[id]);
+    if (l && l.gid) {
+      const st = aState[l.gid];
+      let chip = "";
+      if (st === "err") chip = '<span class="pill pill-warn">Not found in Asana</span>';
+      else if (st) chip = st.completed ? (on ? '<span class="pill pill-good">Closed in Asana</span>' : '<span class="pill pill-warn">Done in Asana, sign off?</span>') : (on ? '<span class="pill pill-warn">Still open in Asana</span>' : `<span class="pill pill-info">Open${st.who ? " · " + esc(st.who) : ""}</span>`);
+      return `<span class="asn">${chip}<a href="${esc(aUrl(l.gid))}" target="_blank" rel="noopener">Asana ↗</a>${st && st !== "err" && !st.completed && on && !S.readOnly ? `<button class="btn btn-quiet" type="button" data-async="${id}">Close it</button>` : ""}</span>`;
+    }
+    if (!S.mcp || S.readOnly || on || j.type === "decom") return "";
+    const b = aBusy[j.id + id];
+    return `<span class="asn"><button class="btn btn-quiet" type="button" data-asend="${id}" data-who="me"${b ? " disabled" : ""}>${b ? "Sending…" : "+ Asana"}</button><button class="btn btn-quiet" type="button" data-asend="${id}" data-who="stephen"${b ? " disabled" : ""}>→ Stephen</button></span>`;
+  }
+  async function aSend(jid, id, who) {
+    const j0 = S.jobs.get(jid); if (!j0 || !S.mcp) return;
+    const step = (ALL.find(([k]) => k === id) || [])[1] || id;
+    aBusy[jid + id] = 1; detail();
+    const pre = ["col_appt", "col_conf", "sch_len", "sch_dates", "crew_prop", "crew_offer", "crew_acc", "mat_order", "mat_get", "mat_site"];
+    let due = iso(today());
+    const s = pd(j0.start);
+    if (s && s > today() && pre.includes(id)) { const d = new Date(s); d.setDate(d.getDate() - (id.startsWith("mat") ? 2 : 3)); if (d > today()) due = iso(d); }
+    const nb = x => esc(x).replace(/\n/g, " ");
+    const notes = `<body><strong>Mode: Desk</strong>\nJob: ${nb(j0.customer || "")}${j0.address ? " · " + nb(j0.address) : ""}${j0.phone ? "\nPhone: " + nb(j0.phone) : ""}\nOps Guru step: ${nb(step)}\nSign it off in Ops Guru and this task closes: <a href="${AS.board}">PCOF Guru · Ops Guru</a>\nOps Guru job: ${nb(jid)} · step: ${nb(id)}</body>`;
+    try {
+      const r = await S.mcp.callTool(AS.server, "create_tasks", { default_project: AS.project, tasks: [{ name: `${j0.customer || "Job"}: ${step}`, assignee: who === "stephen" ? AS.stephen : "me", section_id: AS.section, due_on: due, html_notes: notes }] });
+      const t = findGid(r && r.payload);
+      if (!t) throw { code: "tool_error", message: "No task came back." };
+      const j = clone(S.jobs.get(jid)); (j.asana = j.asana || {})[id] = { gid: t.gid, who, created: new Date().toISOString() };
+      aState[t.gid] = { completed: false, who: who === "stephen" ? "Stephen" : "" };
+      toast(who === "stephen" ? "Sent to Asana for Stephen." : "Sent to Asana. It will show on the next TO-DO block.");
+      change(j, true);
+    } catch (e) { toast(aErr(e), true); }
+    delete aBusy[jid + id]; detail();
+  }
+  async function aClose(gid, completed) {
+    if (!S.mcp) return;
+    try { await S.mcp.callTool(AS.server, "update_tasks", { tasks: [{ task: gid, completed }] }); aState[gid] = Object.assign({}, aState[gid] || {}, { completed }); toast(completed ? "Signed off. The Asana task is closed." : "Reopened. The Asana task is open again."); }
+    catch (e) { toast(aErr(e) + (completed ? " The sign-off is saved; use Close it to retry." : ""), true); }
+    if (S.openId) detail();
+  }
+  async function aRefresh(j) {
+    if (!S.mcp || !j || !j.asana) return;
+    await Promise.all(Object.values(j.asana).filter(l => l && l.gid).map(async l => {
+      try {
+        const r = await S.mcp.callTool(AS.server, "get_task", { task_id: l.gid, include_comments: false, include_subtasks: false, opt_fields: "completed,assignee.name" });
+        const d = (r && r.payload && (r.payload.data || r.payload)) || {};
+        const nm = d.assignee && d.assignee.name;
+        aState[l.gid] = { completed: !!d.completed, who: nm && !/fike/i.test(nm) ? nm.split(" ")[0] : "" };
+      } catch (e) { if (e && e.code === "tool_error") aState[l.gid] = "err"; }
+    }));
+    if (S.openId === j.id) detail();
+  }
+
+  /* ---------------- render ---------------- */
+  function render() {
+    if (!S.root) return;
+    const list = [...S.jobs.values()].sort((a, b) => (a.start || "9999").localeCompare(b.start || "9999"));
+    const by = {}; list.forEach(j => (by[stageOf(j)] = by[stageOf(j)] || []).push(j));
+    const active = list.filter(j => !["closed", "warr"].includes(stageOf(j))).length;
+    const soon = list.filter(j => { const d = days(j.start); return d !== null && d >= 0 && d <= 7 && ["colors", "sched", "crew", "mat"].includes(stageOf(j)); }).length;
+    const needCrew = list.filter(j => j.type !== "decom" && COLS.findIndex(c => c.k === stageOf(j)) <= 2 && !(j.checks && j.checks.crew_acc) && j.start).length;
+    const cbs = list.reduce((n, j) => n + (j.callbacks || []).filter(c => !c.done).length, 0);
+    const cl = by.closed || [], dec = by.decom || [];
+    const kpi = (l, v, sub, hot) => `<div class="kpi${hot ? " hot" : ""}"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div><div class="kpi-sub">${sub}</div></div>`;
+    S.root.innerHTML = `
+      <header class="mod-head">
+        <div class="mod-title"><span class="chip-code">PCOF-05</span><h1>Ops Guru</h1></div>
+        <div class="mod-meta"><span class="plan-pill">Sold job to warranty</span>${S.readOnly ? "" : '<button class="btn" type="button" data-act="new">New job</button>'}</div>
+      </header>
+      <section class="kpis" aria-label="Jobs at a glance">
+        ${kpi("Active jobs", active, "Colors through closeout")}
+        ${kpi("Starting in 7 days", soon, "Not yet on site", soon > 0)}
+        ${kpi("Waiting on a crew", needCrew, "Start date set, no crew yet", needCrew > 0)}
+        ${kpi("In warranty", (by.warr || []).length, "12 months from final walk")}
+        ${kpi("Open callbacks", cbs, "Touch-ups to fix", cbs > 0)}
+      </section>
+      <div class="board">${COLS.map(c => { const js = by[c.k] || []; return `<div class="col ${c.k}"><h2>${c.n}<small>${js.length}</small></h2>${js.length ? js.map(card).join("") : `<div class="col-empty">${!S.loaded ? "Loading…" : c.k === "colors" && !list.length ? "No jobs yet. Sold estimates in Paint Guru land here within the hour." : "Nothing here"}</div>`}</div>`; }).join("")}</div>
+      ${dec.length ? `<div class="lane"><h2 class="h-sec">Move Guru decommissions</h2><p>Placeholder. Store decommission jobs live here until the Move Guru checklist is built.</p><div class="cards">${dec.map(card).join("")}</div></div>` : ""}
+      <div class="foot">${cl.length ? `<button class="btn btn-quiet" type="button" data-act="closed">${S.showClosed ? "Hide" : "Show"} closed jobs (${cl.length})</button>` : ""}<span>Checklist sign-offs move each job to its next stage. Warranty runs 12 months from the signed final walk-through.</span></div>
+      ${S.showClosed && cl.length ? `<div class="board">${cl.map(card).join("")}</div>` : ""}`;
+  }
+
+  function fld(j, f, label, type, extra) { return `<label class="f">${label}<input data-f="${f}" type="${type || "text"}" value="${esc(j[f])}" ${extra || ""}></label>`; }
+  function link(j, f, label) { const v = j[f] || ""; return `<label class="f">${label}<input data-f="${f}" type="url" placeholder="https://" value="${esc(v)}">${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Open</a>` : ""}</label>`; }
+  function detail() {
+    const dr = drawer(); if (!dr) return;
+    const j = S.jobs.get(S.openId); if (!j) { closeD(); return; }
+    const st = stageOf(j), ci = COLS.findIndex(c => c.k === st), e = wEnd(j);
+    const offers = j.offers || [], mats = j.materials || [], hw = j.hardware || [], cb = j.callbacks || [];
+    const hwRet = hw.filter(h => h.ret).length;
+    const ro = S.readOnly ? "disabled" : "";
+    const ck = j.checks || {};
+    const x = '<span aria-hidden="true">×</span>';
+    dr.innerHTML = `
+    <div class="dh"><input data-f="customer" value="${esc(j.customer)}" aria-label="Customer" ${ro}><button class="btn btn-icon" id="ops-dclose" type="button" aria-label="Close">×</button></div>
+    ${j.type === "decom" ? '<p class="now">Move Guru decommission. Its checklist is coming; use notes and links for now.</p>' : `<div class="track">${COLS.map((c, i) => `<span class="${i < ci || st === "closed" ? "d" : i === ci ? "c" : ""}" title="${c.n}"></span>`).join("")}</div>
+    <p class="now">Now at <b>${esc(NAME[st])}</b> · ${done(j)} of ${ALL.length} sign-offs done${e ? ` · warranty ends ${esc(e.toLocaleDateString("en-US"))}` : ""}</p>`}
+    <fieldset style="border:0;padding:0;margin:0;min-width:0" ${ro}>
+    <div class="fgrid">
+      <label class="f wide">Address<input data-f="address" value="${esc(j.address)}"></label>
+      ${fld(j, "phone", "Customer phone", "tel")}
+      <label class="f">Work type<select data-f="type"><option value="painting"${j.type !== "decom" ? " selected" : ""}>Painting</option><option value="decom"${j.type === "decom" ? " selected" : ""}>Store decommission (Move Guru)</option></select></label>
+      ${fld(j, "value", "Job value ($)", "number", 'min="0" step="1"')}
+      ${fld(j, "days", "Job length (days)", "number", 'min="0" step="0.5"')}
+      ${fld(j, "start", "Start date", "date")}
+      ${fld(j, "end", "Finish date", "date")}
+      ${fld(j, "crewLead", "Crew lead")}
+      ${fld(j, "pm", "Project manager")}
+      ${link(j, "hcpUrl", "Housecall Pro job link")}
+      ${link(j, "asanaUrl", "Asana task link")}
+      <label class="f wide">Scope of work and coating systems<textarea data-f="scope">${esc(j.scope)}</textarea></label>
+    </div>
+    ${j.type === "decom" ? "" : `<section><h3>Sign-offs<small>${done(j)}/${ALL.length}</small></h3>
+    ${STAGES.map(s => { const n = s.t.filter(([id]) => ck[id]).length; return `<div class="grp"><h4>${s.n}<small>${n}/${s.t.length}</small></h4>${s.t.map(([id, t]) => `<div class="crow"><label class="chk${ck[id] ? " on" : ""}"><input type="checkbox" data-c="${id}"${ck[id] ? " checked" : ""}><span>${t}</span></label>${asnCell(j, id)}</div>`).join("")}</div>`; }).join("")}
+    ${S.mcp ? '<p class="now" style="margin-top:8px">Send a step to Asana to put it on the morning TO-DO blocks. Signing it off here closes the Asana task.</p>' : ""}</section>`}
+    <section><h3>Crew offers<small>a decline usually goes to the next crew</small></h3>
+      ${offers.length ? '<div class="orow r-off rh"><span>Crew</span><span>Pay ($)</span><span>Sent</span><span>Status</span><span></span></div>' : ""}
+      ${offers.map((o, i) => `<div class="orow r-off"><input data-l="offers" data-i="${i}" data-k="crew" value="${esc(o.crew)}" placeholder="Crew" aria-label="Crew"><input data-l="offers" data-i="${i}" data-k="pay" type="number" min="0" value="${esc(o.pay)}" placeholder="Pay" aria-label="Pay"><input data-l="offers" data-i="${i}" data-k="sent" type="date" value="${esc(o.sent)}" aria-label="Sent"><select data-l="offers" data-i="${i}" data-k="status" aria-label="Status">${["offered", "accepted", "declined"].map(s => `<option${o.status === s ? " selected" : ""}>${s}</option>`).join("")}</select><button class="btn btn-icon" type="button" data-del="offers" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
+      <div class="acts"><button class="btn btn-quiet" type="button" data-add="offers">Add crew offer</button><button class="btn btn-quiet" type="button" data-copy="offer">Copy offer for Discord</button></div>
+    </section>
+    <section><h3>Materials<small>final quantities feed job costing</small></h3>
+      ${mats.length ? '<div class="orow r-mat rh"><span>Product</span><span>Unit</span><span>Ordered</span><span>Final used</span><span></span></div>' : ""}
+      ${mats.map((m, i) => `<div class="orow r-mat"><input data-l="materials" data-i="${i}" data-k="item" value="${esc(m.item)}" placeholder="Product" aria-label="Product"><input data-l="materials" data-i="${i}" data-k="unit" value="${esc(m.unit)}" placeholder="gal" aria-label="Unit"><input data-l="materials" data-i="${i}" data-k="ordered" type="number" min="0" step="0.25" value="${esc(m.ordered)}" placeholder="Ordered" aria-label="Ordered"><input data-l="materials" data-i="${i}" data-k="final" type="number" min="0" step="0.25" value="${esc(m.final)}" placeholder="Final" aria-label="Final used"><button class="btn btn-icon" type="button" data-del="materials" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
+      <div class="acts"><button class="btn btn-quiet" type="button" data-add="materials">Add material</button></div>
+    </section>
+    <section><h3>Hardware removed<small>${hw.length ? `${hwRet} of ${hw.length} returned` : "track it so it all goes back"}</small></h3>
+      ${hw.length ? '<div class="orow r-hw rh"><span>Item</span><span>Room or location</span><span>Qty</span><span>Returned</span><span></span></div>' : ""}
+      ${hw.map((h, i) => `<div class="orow r-hw"><input data-l="hardware" data-i="${i}" data-k="item" value="${esc(h.item)}" placeholder="Outlet covers" aria-label="Item"><input data-l="hardware" data-i="${i}" data-k="loc" value="${esc(h.loc)}" placeholder="Kitchen" aria-label="Location"><input data-l="hardware" data-i="${i}" data-k="qty" type="number" min="0" value="${esc(h.qty)}" aria-label="Quantity"><label class="ret"><input type="checkbox" data-l="hardware" data-i="${i}" data-k="ret"${h.ret ? " checked" : ""}>Back on</label><button class="btn btn-icon" type="button" data-del="hardware" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
+      <div class="acts"><button class="btn btn-quiet" type="button" data-add="hardware">Add hardware</button></div>
+    </section>
+    <section><h3>Warranty and callbacks</h3>
+      <div class="fgrid">${fld(j, "finalWalk", "Final walk-through signed", "date")}<label class="f">Warranty ends<input value="${e ? esc(iso(e)) : ""}" type="date" disabled></label></div>
+      ${cb.map((c, i) => `<div class="orow r-cb" style="margin-top:8px"><input data-l="callbacks" data-i="${i}" data-k="date" type="date" value="${esc(c.date)}" aria-label="Date"><input data-l="callbacks" data-i="${i}" data-k="issue" value="${esc(c.issue)}" placeholder="Touch-up or issue" aria-label="Issue"><label class="ret"><input type="checkbox" data-l="callbacks" data-i="${i}" data-k="done"${c.done ? " checked" : ""}>Fixed</label><button class="btn btn-icon" type="button" data-del="callbacks" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
+      <div class="acts"><button class="btn btn-quiet" type="button" data-add="callbacks">Log a callback</button></div>
+    </section>
+    <section><h3>Crew updates</h3>
+      <p class="now">Discord can't be posted to from here yet. Copy a ready-made update and paste it in the crew channel.</p>
+      <div class="acts"><button class="btn btn-quiet" type="button" data-copy="update">Copy status update</button></div>
+      <pre class="cp" id="ops-cp" hidden></pre>
+    </section>
+    <section><button class="btn btn-quiet danger" type="button" id="ops-del">Delete job</button></section>
+    </fieldset>`;
+  }
+  function msg(j, kind) {
+    const o = (j.offers || []).slice(-1)[0] || {};
+    if (kind === "offer") return [`New job offer: ${j.customer || "Job"}`, j.address && `Location: ${j.address}`, (j.start || j.end) && `Dates: ${fmt(j.start) || "TBD"} to ${fmt(j.end) || "TBD"}${j.days ? ` (${j.days} days)` : ""}`, o.pay && `Pay: ${money(o.pay)}`, j.scope && `Scope: ${j.scope}`, "Reply accept or decline."].filter(Boolean).join("\n");
+    const st = stageOf(j); return `${j.customer || "Job"}: now at ${NAME[st]}. ${done(j)} of ${ALL.length} sign-offs done.${j.start ? ` Start ${fmt(j.start)}.` : ""}${j.crewLead ? ` Crew lead: ${j.crewLead}.` : ""}`;
+  }
+
+  /* ---------------- drawer + dialog ---------------- */
+  function ensureChrome() {
+    if (!document.getElementById("ops-drawer")) {
+      const sc = document.createElement("div"); sc.id = "ops-scrim"; sc.className = "ops-scrim"; sc.hidden = true; sc.addEventListener("click", closeD);
+      const dr = document.createElement("aside"); dr.id = "ops-drawer"; dr.className = "ops-d"; dr.hidden = true; dr.setAttribute("aria-label", "Job detail");
+      dr.addEventListener("click", onDrawerClick); dr.addEventListener("change", onDrawerChange);
+      const dl = document.createElement("dialog"); dl.id = "ops-dlg"; dl.className = "ops-dlg";
+      dl.innerHTML = `<form id="ops-new"><h3>New sold job</h3><div class="fgrid">
+        <label class="f">Customer *<input id="ops-nc" required maxlength="80"></label>
+        <label class="f">Address<input id="ops-na" maxlength="140"></label>
+        <label class="f">Work type<select id="ops-nt"><option value="painting">Painting</option><option value="decom">Store decommission (Move Guru)</option></select></label>
+        <label class="f">Job value ($)<input id="ops-nv" type="number" min="0" step="1"></label>
+        <label class="f">Start date<input id="ops-ns" type="date"></label></div>
+        <div class="acts"><button class="btn btn-quiet" type="button" id="ops-ncancel">Cancel</button><button class="btn" type="submit">Add job</button></div></form>`;
+      dl.querySelector("#ops-ncancel").addEventListener("click", () => dl.close());
+      dl.querySelector("#ops-new").addEventListener("submit", ev => {
+        ev.preventDefault();
+        const c = PCOF.collection("ops_jobs"); const cust = dl.querySelector("#ops-nc").value.trim(); if (!c || !cust) return;
+        const ref = c.doc(); const v = dl.querySelector("#ops-nv").value;
+        const j = { id: ref.id, customer: cust, address: dl.querySelector("#ops-na").value.trim(), type: dl.querySelector("#ops-nt").value, value: v === "" ? "" : Number(v), start: dl.querySelector("#ops-ns").value, checks: {}, offers: [], materials: [], hardware: [], callbacks: [], created: new Date().toISOString() };
+        dl.close(); change(j, false); openD(j.id);
+      });
+      document.body.append(sc, dr, dl);
+    }
+  }
+  function removeChrome() { ["ops-scrim", "ops-drawer", "ops-dlg"].forEach(id => { const n = document.getElementById(id); if (n) n.remove(); }); }
+  function openD(id) { S.openId = id; const dr = drawer(); dr.hidden = false; document.getElementById("ops-scrim").hidden = false; detail(); dr.scrollTop = 0; aRefresh(S.jobs.get(id)); const i = dr.querySelector("#ops-dclose"); if (i) i.focus(); }
+  function closeD() { const was = S.openId; S.openId = null; const dr = drawer(); if (dr) dr.hidden = true; const sc = document.getElementById("ops-scrim"); if (sc) sc.hidden = true; if (was && S.root) { const b = S.root.querySelector(`[data-open="${CSS.escape(was)}"]`); if (b) b.focus(); } }
+
+  async function onDrawerClick(ev) {
+    const el = ev.target.closest("button"); if (!el) return;
+    if (el.id === "ops-dclose") { closeD(); return; }
+    if (el.dataset.asend) { aSend(S.openId, el.dataset.asend, el.dataset.who); return; }
+    if (el.dataset.async) { const l = ((S.jobs.get(S.openId) || {}).asana || {})[el.dataset.async]; if (l && l.gid) { el.disabled = true; aClose(l.gid, true); } return; }
+    const j0 = S.jobs.get(S.openId); if (!j0) return; const j = clone(j0);
+    if (el.dataset.add) { (j[el.dataset.add] = j[el.dataset.add] || []).push(el.dataset.add === "offers" ? { status: "offered", sent: iso(today()) } : el.dataset.add === "callbacks" ? { date: iso(today()) } : {}); change(j, true); return; }
+    if (el.dataset.del) { j[el.dataset.del].splice(+el.dataset.i, 1); change(j, true); return; }
+    if (el.dataset.copy) {
+      const txt = msg(j, el.dataset.copy), out = document.getElementById("ops-cp"), label = el.textContent;
+      try { await navigator.clipboard.writeText(txt); el.textContent = "Copied"; setTimeout(() => { el.textContent = label; }, 1600); if (out) out.hidden = true; }
+      catch (e) { if (out) { out.textContent = txt; out.hidden = false; } }
+      return;
+    }
+    if (el.id === "ops-del") {
+      if (el.dataset.arm) { const id = S.openId; closeD(); S.jobs.delete(id); render(); try { await PCOF.collection("ops_jobs").doc(id).delete(); } catch (e) { toast("Couldn't delete that job. Try again.", true); } }
+      else { el.dataset.arm = 1; el.textContent = "Tap again to delete for good"; }
+    }
+  }
+  function onDrawerChange(ev) {
+    const el = ev.target, j0 = S.jobs.get(S.openId); if (!j0) return; const j = clone(j0);
+    const val = el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value === "" ? "" : Number(el.value)) : el.value;
+    if (el.dataset.f) { j[el.dataset.f] = val; change(j, ["type", "finalWalk", "days"].includes(el.dataset.f)); }
+    else if (el.dataset.c) {
+      (j.checks = j.checks || {})[el.dataset.c] = val; change(j, true);
+      const l = j.asana && j.asana[el.dataset.c];
+      if (l && l.gid && S.mcp) { const st = aState[l.gid]; if (!(st && st !== "err" && st.completed === !!val)) aClose(l.gid, !!val); }
+    }
+    else if (el.dataset.l) { j[el.dataset.l][+el.dataset.i][el.dataset.k] = val; change(j, el.type === "checkbox" || el.tagName === "SELECT"); }
+  }
+  function onRootClick(ev) {
+    const o = ev.target.closest("[data-open]"); if (o) { openD(o.dataset.open); return; }
+    const a = ev.target.closest("[data-act]"); if (!a) return;
+    if (a.dataset.act === "closed") { S.showClosed = !S.showClosed; render(); }
+    if (a.dataset.act === "new") { const dl = document.getElementById("ops-dlg"); if (!PCOF.collection("ops_jobs")) { toast("Saving isn't available in this view.", true); return; } dl.querySelector("form").reset(); dl.showModal(); }
+  }
+
+  PCOF.registerModule({
+    id: "ops", code: "PCOF-05", name: "Ops Guru", tagline: "Sold job to warranty: sign-offs, crews, materials, callbacks",
+    tokens: ["ops"], home: "ops",
+    mount(el) {
+      S.root = el; el.classList.add("ops");
+      el.addEventListener("click", onRootClick);
+      ensureChrome();
+      S.keyH = e => { if (e.key === "Escape" && S.openId) closeD(); };
+      document.addEventListener("keydown", S.keyH);
+      subscribe(); render();
+    },
+    update() { subscribe(); render(); },
+    unmount() {
+      if (S.unsub) { try { S.unsub(); } catch (e) {} }
+      S.unsub = null; S.subscribed = false; S.openId = null; S.root = null;
+      if (S.keyH) document.removeEventListener("keydown", S.keyH);
+      removeChrome();
+    }
+  });
+})();
+</script>
+<script>
 /* ==== core/shell.js ==== */
 /* PCOF Guru · Shell: suite navigation and module mounting. */
 (function () {
@@ -2611,7 +3035,10 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
       tagline: "Specs, objections, failure diagnosis and estimating", swatch: "#3E6B8C", state: "Opens separately for now" },
     { id: "budget", code: "PCOF-02", kind: "internal", swatch: "#24477C", state: "Live" },
     { id: "sales", code: "PCOF-03", kind: "internal", swatch: "#7A8A5C", state: "Live" },
-    { id: "cos", code: "PCOF-04", kind: "internal", swatch: "#7B5EA7", state: "Live" }
+    { id: "cos", code: "PCOF-04", kind: "internal", swatch: "#7B5EA7", state: "Live" },
+    { id: "ops", code: "PCOF-05", kind: "internal", swatch: "#B86E00", state: "Live" },
+    { id: "map", code: "PCOF-06", name: "Process Map", kind: "planned", href: "", tag: "Soon",
+      tagline: "Lead-to-warranty swimlane map: owners, documents and metrics for every step", swatch: "#C21F32", state: "Being built in Lovable" }
   ];
   let mounted = null;
 
@@ -2634,7 +3061,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
       const chip = `<span class="sw-chip" style="background:${e.swatch}"></span>`;
       if (e.kind === "internal") return `<li><a href="#${e.home}" class="${cur && cur.id === e.id ? "on" : ""}" ${cur && cur.id === e.id ? 'aria-current="page"' : ""}>${chip}${PCOF.esc(e.name)}</a></li>`;
       if (e.kind === "external") return `<li><a href="${e.href}" target="_blank" rel="noopener">${chip}${PCOF.esc(e.name)}<span class="tag">↗</span></a></li>`;
-      return `<li><span class="dis">${chip}${PCOF.esc(e.name)}<span class="tag">Planned</span></span></li>`;
+      return `<li><span class="dis">${chip}${PCOF.esc(e.name)}<span class="tag">${PCOF.esc(e.tag || "Planned")}</span></span></li>`;
     }).join("");
     const sel = document.getElementById("top-switch");
     sel.innerHTML = `<option value="home">Home</option>` + list.filter(e => e.kind === "internal").map(e => `<option value="${e.home}" ${cur && cur.id === e.id ? "selected" : ""}>${PCOF.esc(e.name)}</option>`).join("");

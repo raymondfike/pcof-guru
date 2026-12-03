@@ -8,9 +8,9 @@ Start here for the big picture: **[PCOF Guru – Master Index](https://claude.ai
 
 | Path | What it is | Live app |
 | --- | --- | --- |
-| `apps/pcof-guru/index.html` | Umbrella app: Chief of Staff, Sales Guru and Budget Guru tabs | https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae |
+| `apps/pcof-guru/index.html` | Umbrella app: Budget, Sales, Chief of Staff and Ops Guru tabs; Process Map in the Guru menu (source for the Ops tab in `apps/pcof-guru/src/`) | https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae |
 | `apps/paint-guru/index.html` | Paint Guru: coatings chat, field reference, estimator | https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E |
-| `apps/ops-guru/index.html` | Ops Guru: sold job to warranty board | https://claude.ai/artifact/UWBZ3XeWBPFwjjbqhEPv69 |
+| `apps/ops-guru/index.html` | Old standalone Ops Guru (retired Dec 3, 2026; now the Ops tab in PCOF Guru) | https://claude.ai/artifact/UWBZ3XeWBPFwjjbqhEPv69 |
 | `scheduled-tasks/*.md` | Instructions for each scheduled task (the automation "code") | claude.ai scheduled tasks |
 | `patches/` | Changes written but not yet published to a live app | |
 
@@ -18,7 +18,7 @@ Start here for the big picture: **[PCOF Guru – Master Index](https://claude.ai
 
 App data (estimates, leads, actuals, jobs) lives in each artifact's database, not in this repo. Collections by app:
 
-- **PCOF Guru:** `cos_briefs`; `sales_calls`, `sales_leads`, `sales_estimates`, `sales_settings`, `sales_sync_log`; `budget_actuals`, `budget_settings`, `budget_sync_log`; `shared_metrics`
+- **PCOF Guru:** `cos_briefs`; `ops_jobs`; `sales_calls`, `sales_leads`, `sales_estimates`, `sales_settings`, `sales_sync_log`; `budget_actuals`, `budget_settings`, `budget_sync_log`; `shared_metrics`
 - **Paint Guru:** `estimates`, `sessions`, `notes`, `data/pricing/history`
 - **Ops Guru:** `jobs`
 
@@ -26,7 +26,7 @@ App data (estimates, leads, actuals, jobs) lives in each artifact's database, no
 
 - **Paint Guru:** `db` (rule: `data/pricing` read view, write admin), `downloads`, `mcp` (Claude browser, Google Calendar, Gmail, Google Drive), `sample` (images), `user`
 - **Ops Guru:** `db`, `user`, `mcp` (Asana: `create_tasks`, `update_tasks`, `get_task`)
-- **PCOF Guru:** see the live artifact's stored declaration
+- **PCOF Guru:** `db`, `user`, `mcp` (Asana: `create_tasks`, `update_tasks`, `get_task`)
 
 ## Guru session rules (decided Dec 2, 2026)
 
@@ -60,6 +60,8 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 3. Drop-down button for the task assignee that includes Ray.
 
 ## Pending
+
+- `patches/ops-sync-to-pcof-guru.md`: point the hourly sold-job sync and the Morning Run at PCOF Guru `ops_jobs` (needs Ray's OK to change scheduled tasks).
 
 - Chief of Staff phase 2: Ops Guru is done (Dec 3). Next: the same sign-off link for the other Gurus.
 
