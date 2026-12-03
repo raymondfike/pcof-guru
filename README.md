@@ -28,6 +28,22 @@ App data (estimates, leads, actuals, jobs) lives in each artifact's database, no
 - **Ops Guru:** `db`, `user`
 - **PCOF Guru:** see the live artifact's stored declaration
 
+## Guru session rules (decided Dec 2, 2026)
+
+- **Every Guru session, voice or text:** at the start, load the [Master Index](https://claude.ai/artifact/TbkyVnXtuSU45KSjHyUMZ4). At the end, update BOTH the Master Index and this repo so they stay in sync.
+- **Driving (voice) sessions:** always end in an Asana task in "Frisco Operations" holding a ready-to-paste text-chat prompt with everything needed to finish at the desk, including the Master Index and GitHub update.
+- **Fail-safe:** create that Asana task as soon as the session turns into real Guru work, and update it as you go, so nothing is lost if the session or usage runs out.
+- **Rule of thumb:** Asana holds the tasks, the Gurus hold the workflow, checklists and sign-offs, and signing off in a Guru closes the Asana task (phase 2). The morning brief is the front door.
+
+## Chief of Staff ("Clyde")
+
+Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2026) and shows in the PCOF Guru app's Chief of Staff tab (`cos_briefs`).
+
+- Tasks live in Asana ("Frisco Operations", GID 1220937299370410). The calendar gets purple `TO-DO:` blocks that link each task; red 🚨 for hard deadlines. A block turns gray once every task in it is done in Asana; open tasks roll into today's blocks.
+- Event prep presets: one Asana task plus checklist for consults (day before), colors appointments (day before), material pickups (day before), job starts (3 days before) and final walk-throughs (day before).
+- Hand-offs: assign the Asana task to Stephen. It stays on Ray's blocks tagged "→ Stephen" and leads the daily "Stephen Brief" doc, which Ray reviews and sends.
+- Email: never sends. VSB staff are tagged and listed first; Rainy Day mail is labelled and archived.
+
 ## Working rules
 
 - The live artifact is the source of truth until the Lovable move. After any change to a live app or a scheduled task, re-export it here and commit.
@@ -35,5 +51,7 @@ App data (estimates, leads, actuals, jobs) lives in each artifact's database, no
 - Workbook and model files stay in OneDrive (versioned by date), not here.
 
 ## Pending
+
+- Chief of Staff phase 2: a Guru sign-off (starting with Ops Guru stages) closes its Asana task. Ops Guru needs Asana access first.
 
 - `patches/paint-guru-save-sold-price.patch`: Paint Guru saves each Sold package's price, tier and package so Ops Guru can pick up job values. Written Dec 1, 2026; not yet published to the live app.
