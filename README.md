@@ -51,6 +51,14 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
 - Never commit secrets or customer data.
 - Workbook and model files stay in OneDrive (versioned by date), not here.
 
+## User notes
+
+Ray's list of new features and bug fixes (mirrors section 9 of the Master Index). Not started unless marked.
+
+1. Weather checker for exterior projects.
+2. Materials list connection from the quote (Paint Guru) into Ops Guru.
+3. Drop-down button for the task assignee that includes Ray.
+
 ## Pending
 
 - Chief of Staff phase 2: Ops Guru is done (Dec 3). Next: the same sign-off link for the other Gurus.
