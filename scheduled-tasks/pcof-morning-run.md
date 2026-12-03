@@ -4,7 +4,7 @@
 - Approval: automatic · Notifications: push
 - Task id: trig_01TEMXaSURtTkL7RCmaaJsVi
 - Setup doc: https://claude.ai/artifact/QmxiYZvBmWH1Ua8YoF2QWe
-- Version: v3 (Dec 3, 2026). v2 (Dec 1) moved tasks to Asana + TO-DO blocks and added the Rainy Day rule. v3 adds gray-on-done blocks, fixed-event preset task sets, Stephen's brief, hand-offs and the VSB flag.
+- Version: v3.1 (Dec 3, 2026: Ops Guru jobs now read from PCOF Guru ops_jobs). v3 (Dec 3, 2026). v2 (Dec 1) moved tasks to Asana + TO-DO blocks and added the Rainy Day rule. v3 adds gray-on-done blocks, fixed-event preset task sets, Stephen's brief, hand-offs and the VSB flag.
 
 ## Instructions
 
@@ -116,8 +116,8 @@ Scan the calendar from the target day through 7 days ahead. For each event that 
 - **Duplicate check**: every prep task's notes carry the line "Event ID: <calendar event id>". Search the project's open and recently completed tasks for that line first; if it exists, don't create another (if the event moved, add a comment with the new time instead).
 - **Format**: one parent task plus checklist subtasks. create_tasks for the parent (project 1220937299370410, section This Week, assignee "me", due_on = event date minus lead days, or the target day if that date has passed), then create_tasks with parent = the new task's GID for each subtask (assignee "me", same due_on).
 - Parent name: "Prep: <Customer or job> – <event type> <Day M/D h:mm AM>". Prefix "🚨 " if the territory check finds a DFW ZIP or a ZIP outside 75xxx/76xxx (refer out before the appointment).
-- Parent html_notes: `<strong>Mode: Desk</strong>`, customer name, phone, address, ZIP and territory result, service requested, lead source, a Google Maps link `https://www.google.com/maps/search/?api=1&query=<URL-encoded address>`, the calendar event link (htmlLink), "Event ID: <id>", and the relevant Guru links: Paint Guru https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E, Ops Guru https://claude.ai/artifact/UWBZ3XeWBPFwjjbqhEPv69, Sales Guru (PCOF Guru) https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae.
-- Pull details from the event (Acuity fields: Name, Phone, Address, City, ZIP, service, "How did you hear about us?"), the Service Center emails for that phone, and the Ops Guru job (read collection "jobs" with ArtifactData, url above) when the event is for a sold job. Put what you find in the notes so Ray doesn't have to look it up. Never write to Paint Guru or Ops Guru.
+- Parent html_notes: `<strong>Mode: Desk</strong>`, customer name, phone, address, ZIP and territory result, service requested, lead source, a Google Maps link `https://www.google.com/maps/search/?api=1&query=<URL-encoded address>`, the calendar event link (htmlLink), "Event ID: <id>", and the relevant Guru links: Paint Guru https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E, Ops Guru and Sales Guru (both tabs in PCOF Guru) https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae.
+- Pull details from the event (Acuity fields: Name, Phone, Address, City, ZIP, service, "How did you hear about us?"), the Service Center emails for that phone, and the Ops Guru job (read-only: PCOF Guru collection "ops_jobs" with ArtifactData, url https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae) when the event is for a sold job. Put what you find in the notes so Ray doesn't have to look it up. Never write to Paint Guru or Ops Guru.
 
 | Preset | Matches (event title, case-insensitive) | Lead | Checklist subtasks |
 | --- | --- | --- | --- |
@@ -171,7 +171,7 @@ After the Drive briefs exist, write the same brief as data with the ArtifactData
 - url https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae
 - collection "cos_briefs", doc_id = the target day as YYYY-MM-DD
 - Use "get" first. If the doc exists, replace it with "set" and if_version from the get; otherwise "set" without it.
-- Never touch any other collection.
+- Never write any other collection (reading ops_jobs in step 3e is fine).
 
 Shape (plain text in every field, no emoji, keep each field short):
 ```

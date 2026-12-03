@@ -10,7 +10,7 @@ Start here for the big picture: **[PCOF Guru – Master Index](https://claude.ai
 | --- | --- | --- |
 | `apps/pcof-guru/index.html` | Umbrella app: Budget, Sales, Chief of Staff and Ops Guru tabs; Process Map in the Guru menu (source for the Ops tab in `apps/pcof-guru/src/`) | https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae |
 | `apps/paint-guru/index.html` | Paint Guru: coatings chat, field reference, estimator | https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E |
-| `apps/ops-guru/index.html` | Old standalone Ops Guru (retired Dec 3, 2026; now the Ops tab in PCOF Guru) | https://claude.ai/artifact/UWBZ3XeWBPFwjjbqhEPv69 |
+| `apps/ops-guru/index.html` | Old standalone Ops Guru board (retired Dec 3, 2026; kept for history). Live page is now `apps/ops-guru/moved.html`, pointing to the Ops tab | https://claude.ai/artifact/UWBZ3XeWBPFwjjbqhEPv69 |
 | `scheduled-tasks/*.md` | Instructions for each scheduled task (the automation "code") | claude.ai scheduled tasks |
 | `patches/` | Changes written but not yet published to a live app | |
 
@@ -20,12 +20,12 @@ App data (estimates, leads, actuals, jobs) lives in each artifact's database, no
 
 - **PCOF Guru:** `cos_briefs`; `ops_jobs`; `sales_calls`, `sales_leads`, `sales_estimates`, `sales_settings`, `sales_sync_log`; `budget_actuals`, `budget_settings`, `budget_sync_log`; `shared_metrics`
 - **Paint Guru:** `estimates`, `sessions`, `notes`, `data/pricing/history`
-- **Ops Guru:** `jobs`
+- **Ops Guru (retired):** `jobs` (3 jobs, copied to PCOF Guru `ops_jobs` Dec 3)
 
 ## Runtime capabilities declared
 
 - **Paint Guru:** `db` (rule: `data/pricing` read view, write admin), `downloads`, `mcp` (Claude browser, Google Calendar, Gmail, Google Drive), `sample` (images), `user`
-- **Ops Guru:** `db`, `user`, `mcp` (Asana: `create_tasks`, `update_tasks`, `get_task`)
+- **Ops Guru (retired):** `db`, `user`
 - **PCOF Guru:** `db`, `user`, `mcp` (Asana: `create_tasks`, `update_tasks`, `get_task`)
 
 ## Guru session rules (decided Dec 2, 2026)
@@ -61,7 +61,6 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 
 ## Pending
 
-- `patches/ops-sync-to-pcof-guru.md`: point the hourly sold-job sync and the Morning Run at PCOF Guru `ops_jobs` (needs Ray's OK to change scheduled tasks).
 
 - Chief of Staff phase 2: Ops Guru is done (Dec 3). Next: the same sign-off link for the other Gurus.
 
