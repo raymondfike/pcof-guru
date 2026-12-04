@@ -45,7 +45,7 @@ Ray (CEO: everything but ops), Stephen (COO: ops), Service center (Five9 / Servi
 17. **Scope walk-through** — crew lead, PM and customer. Owner: Stephen. Artifacts: Walk-through checklist (MISSING).
 18. **Prep** — Owner: Crew. Artifacts: Prep standards (MISSING); Hardware removal log (in Ops Guru).
 19. **Execute scope** — Owner: Crew. Artifacts: Coating systems / specs (Paint Guru) https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E ; Daily update template for Discord (MISSING).
-20. **Final walk-through signed** — customer and crew lead; starts the 12-month warranty. Owner: Stephen. Artifacts: Final walk-through sign-off form (MISSING).
+20. **Final walk-through signed** — customer and crew lead; starts the warranty (Best 5 years, Better 3, Basic 2, against paint failure). Owner: Stephen. Artifacts: Final walk-through sign-off form (MISSING).
 
 ### 6. Closeout and warranty
 21. **Final payment** — collected in Housecall Pro. Owner: Stephen. Artifacts: Payment terms (MISSING).
