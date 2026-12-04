@@ -742,7 +742,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 71 — published Dec 4, 2026 (Housecall Pro scope format; Send to Housecall Pro)">v71</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 72 — published Dec 4, 2026 (warranty by tier; sealant by tier)">v72</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -1236,6 +1236,11 @@ var EST_CONFIG = {
     cab_better:  { name: 'Pro Industrial WB Alkyd Urethane', price: 53.24, price5: 53.24 },
     cab_best:    { name: 'Gallery Cabinet Series (20 Gloss)', price: 94.49 },
     stix:        { name: 'INSL-X STIX primer', price: 64.99 },
+    // Sealant by tier, mirroring the Housecall Pro packages (Ray, Dec 4 2026): Basic 950A, Better PowerHouse, Best SherMax.
+    // Per 10.1 oz tube. SherMax is a draft at the top of SW's online list range ($5.69-13.49) - confirm on the PC price list.
+    seal_basic:  { name: 'SW 950A Siliconized Acrylic Caulk (10.1 oz)', price: 5.49 },
+    seal_better: { name: 'SW PowerHouse Siliconized Sealant (10.1 oz)', price: 11.99 },
+    seal_best:   { name: 'SW SherMax Urethanized Elastomeric Sealant (10.1 oz)', price: 13.49 },
     pva_5g:      { name: 'PVA Drywall Primer (5 gal)', price: 90.95 },
     compound_5g: { name: 'All Purpose Joint Compound (5 gal)', price: 21.23 },
     limewash:    { name: 'Meoded Lime Wash (gal, retail — confirm contractor price)', price: 93.00 },
@@ -1265,10 +1270,10 @@ var EST_CONFIG = {
     // usage: units of each item per driver. Drivers: per_job, per_room, per_1000_sqft (painted area), per_100_lf_trim,
     // per_door, per_window, per_100_lf (fence length), per_10_pieces (cabinets)
     rules: {
-      interior: { masking_tape: { per_room: 1 }, masking_paper: { per_room: 0.5 }, plastic: { per_room: 0.25 }, caulk: { per_100_lf_trim: 2, per_door: 0.25, per_window: 0.15 },
+      interior: { masking_tape: { per_room: 1 }, masking_paper: { per_room: 0.5 }, plastic: { per_room: 0.25 }, sealant_tier: { per_100_lf_trim: 2, per_door: 0.25, per_window: 0.15 },
                   spackle: { per_room: 0.15 }, sandpaper: { per_room: 0.5 }, rags: { per_job: 1 } },
       exterior: { masking_tape: { per_1000_sqft: 2, per_window: 0.1 }, masking_paper: { per_1000_sqft: 1, per_window: 0.1 }, plastic: { per_1000_sqft: 0.5 },
-                  sealant: { per_1000_sqft: 4, per_window: 0.5, per_door: 0.5 }, sandpaper: { per_job: 1 }, rags: { per_job: 1 } },
+                  sealant_tier: { per_1000_sqft: 4, per_window: 0.5, per_door: 0.5 }, sandpaper: { per_job: 1 }, rags: { per_job: 1 } },
       fence:    { plastic: { per_100_lf: 0.25 }, masking_tape: { per_100_lf: 0.5 }, rags: { per_job: 1 } },
       doors:    { masking_tape: { per_door: 0.25 } },   // doors-only jobs (house jobs already buy sundries); garage door counts as 2 doors
       cabinets: { masking_tape: { per_10_pieces: 1, per_job: 2 }, masking_paper: { per_job: 2 }, plastic: { per_job: 1 }, wood_filler: { per_job: 0.5 },
@@ -1583,6 +1588,8 @@ var EST_CONFIG = {
     this.add(key, { cat: 'coatings', item: item || (tiered ? null : C.products[prod].name), prod: prod, actual: actual, order: order, group: group });
   };
   Ledger.prototype.sundry = function(k, qty, group){
+    if (k === 'sealant_tier') { if (!(qty > 0)) return; var tp = { basic: 'seal_basic', better: 'seal_better', best: 'seal_best' };
+      this.add('s:sealant_tier' + (group && group !== 'main' ? ':' + group : ''), { cat: 'sundries', item: 'Sealant (by tier)', unit: 'tube', prod: tp, actual: qty, roundUp: true, group: group, sk: k, sup: 'Sherwin-Williams' }); return; }
     var S = C.sundries.items[k]; if (!S || !(qty > 0)) return;
     this.add('s:' + k + (group && group !== 'main' ? ':' + group : ''), { cat: 'sundries', item: S.name, unit: S.unit, price: S.price, actual: qty, roundUp: true, group: group, sk: k, sup: S.supplier });
   };
@@ -5062,13 +5069,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
   var H1 = function(s){ return uniBold(s, true); }, H2 = function(s){ return uniBold(s, false); };
   var HCP_RULE = new Array(91).join('╾');
   var HCP_COLOR_NOTE = 'In the event that the selected finish involves a drastic color change and this was not determined at the time of the visit, additional costs may apply due to the increased materials required for optimal coverage. Any change is approved in writing by change order before work starts.';
-  var HCP_SEALANT = { basic: 'SW 950A Siliconized Acrylic Caulk', better: 'PowerHouse Siliconized Sealant', best: 'SherMax Urethanized Elastomeric Sealant' };
+  var HCP_SEALANT = { basic: '950A Siliconized Acrylic Caulk', better: 'PowerHouse Siliconized Sealant', best: 'SherMax Urethanized Elastomeric Sealant' };
+  var HCP_WARRANTY_YRS = { basic: 2, better: 3, best: 5 };
   function prodName(key){ var x = CFG.products[key]; return x ? x.name.replace(/\(Semi\)/, '(Semi-Gloss)') : ''; }
-  function hcpFooter(){
+  // Warranty by tier (Ray, Dec 4 2026): Best 5 years, Better 3, Basic 2. Packages without tiers count as Best.
+  function hcpFooter(tiers){
     var gc = state.customer && state.customer.type === 'gc', L = [];
+    var yrs = (tiers && tiers.length ? tiers : ['best']).map(function(t){ return HCP_WARRANTY_YRS[t] || 5; }).filter(function(v, i, a){ return a.indexOf(v) === i; }).sort(function(a, b){ return b - a; });
     L.push(HCP_RULE);
-    L.push(H1('OUR 5-YEAR WARRANTY:'));
-    L.push('We stand behind our work with a ' + H2('5-year warranty') + ' against paint failure. If any covered issues arise, we’ll provide the labor and materials to fix them at no cost to you.');
+    if (yrs.length === 1) {
+      L.push(H1('OUR ' + yrs[0] + '-YEAR WARRANTY:'));
+      L.push('We stand behind our work with a ' + H2(yrs[0] + '-year warranty') + ' against paint failure. If any covered issues arise, we’ll provide the labor and materials to fix them at no cost to you.');
+    } else {
+      L.push(H1('OUR WARRANTY:'));
+      var nm = { 5: 'Best', 3: 'Better', 2: 'Basic' }, parts = yrs.map(function(y){ return H2(y + ' years on ' + (nm[y] || '')); });
+      L.push('We stand behind our work with a warranty against paint failure: ' + listJoin(parts) + ' packages. If any covered issues arise, we’ll provide the labor and materials to fix them at no cost to you.');
+    }
     L.push('');
     L.push(H2('What’s not covered:'));
     L.push('- Damage from abuse, moisture, or shifting/settling');
@@ -5272,12 +5288,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     var tl = k === 'picked' ? '' : TIER_LABEL[k] + ' ';
     if (priced.length === 1) {
       var p = priced[0], r = lastCalc[p.id].result, t = hcpTierOf(p, k), main = (tierProduct(p, r, t) || '').replace(/ \(.*\)$/, '');
-      var second = p.type === 'interior' ? 'Emerald Urethane' : p.type === 'exterior' ? HCP_SEALANT[t].replace(/ Urethanized Elastomeric| Siliconized Sealant| Siliconized Acrylic Caulk|SW /g, '') : '';
+      var second = p.type === 'interior' ? 'Emerald Urethane' : p.type === 'exterior' ? { basic: '950A Caulk', better: 'PowerHouse Sealant', best: 'SherMax Sealant' }[t] : '';
       return (k === 'picked' && PKG[p.type].tiers ? TIER_LABEL[p.tier] + ' ' : tl) + PKG[p.type].label + ' Package' + (main ? ' - ' + main + (second ? ' & ' + second : '') : '');
     }
     return k === 'picked' ? 'Proposal' : TIER_LABEL[k] + ' Package';
   }
-  function hcpFullText(priced, t){ var multi = priced.length > 1; return priced.map(function(p){ return hcpScope(p, t, multi); }).join('\n') + hcpFooter(); }
+  function hcpFullText(priced, t){ var multi = priced.length > 1; return priced.map(function(p){ return hcpScope(p, t, multi); }).join('\n') + hcpFooter(priced.map(function(p){ return hcpTierOf(p, t); })); }
   function num1v(x){ var v = Number(x); return isFinite(v) ? v : 0; }
 
   function scopeLines(p, r){
@@ -5409,7 +5425,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
         var x = tiered ? (c.prices[t] || c.prices.best) : c.prices.best;
         return { name: p.name + (tiered ? ' – ' + TIER_LABEL[t] + ' (' + tierProduct(p, r, t) + ')' : ''), description: hcpScope(p, k, priced.length > 1), quantity: 1, unit_price: hcpCents(x.price) };
       });
-      if (items.length) items[items.length - 1].description += hcpFooter();
+      if (items.length) items[items.length - 1].description += hcpFooter(priced.map(function(p){ return hcpTierOf(p, k); }));
       var sum = items.reduce(function(a, it){ return a + it.unit_price; }, 0);
       var off = (pct > 0 || amt > 0) ? Math.round(sum - Math.max(0, sum * (1 - pct) - hcpCents(amt))) : 0;
       return { name: hcpOptionName(priced, k), items: items, sum: sum, off: off, reason: reason };
