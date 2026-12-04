@@ -78,3 +78,7 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 - Paint Guru → Ops Guru sync duplicate guard: written in `scheduled-tasks/paint-guru-to-ops-guru-sync.md` (skip an Estimate Guru estimate already linked to a job via `source.pgEstimateId`/`estimateId`). Not live: updating the scheduled task was blocked by the permission check; Ray to approve or paste it in.
 - Data-ownership build-out (see `docs/data-ownership.md`): nightly HCP sync and read-only HCP fields in Ops Guru are live (Dec 4). Still to build: manual "Send to Housecall Pro" in Estimate Guru and "Send job cost to Housecall Pro" in Ops Guru; Morning Run should read `hcp_sync_log` exceptions (task edit pending approval).
 - Estimate Guru's public link is pinned to an old version and the artifact is public (its saved estimates hold customer details). Ray to set it private, or move the public link forward, from the Share menu.
+
+
+### Dec 4, 2026: manual push buttons
+Estimate Guru "Send to Housecall Pro" (v70) and Ops Guru "Send job cost to Housecall Pro" are built. Desktop app on the PC only. See docs/data-ownership.md.

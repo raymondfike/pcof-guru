@@ -46,3 +46,11 @@ HCP owns everything the customer touches and everything involving money. The Gur
   - Estimate Guru: "Send to Housecall Pro";
   - Ops Guru: push final quantities and job cost to HCP.
 - Backfill done Dec 3, 2026: all 21 real HCP jobs are in Ops Guru (`hcp-<n>` ids, or the existing `pg-` ids for 4 jobs) and linked to Sales Guru.
+
+
+## Manual Guru → Housecall Pro buttons (built Dec 4, 2026)
+
+Both work only in the Claude desktop app on Ray's PC (the local Housecall Pro connection). Each shows a preview first; nothing is written until you confirm. Neither ever deletes anything in Housecall Pro.
+
+- **Estimate Guru: "Send to Housecall Pro"** (summary actions row). Finds the customer in HCP by phone, email or name, or creates one; picks or adds the job address; creates an HCP estimate. Open tiered packages go as three options (Basic / Better / Best); otherwise one "Proposal" option at the picked tiers. Each line carries the scope of work. Discounts go as a negative line (if HCP refuses it, the estimate is created without it and Ray adds it in HCP). Nothing is sent to the customer: Ray sends it from HCP. The HCP estimate id and number are saved on the Guru estimate (`hcp`).
+- **Ops Guru: "Send job cost to Housecall Pro"** (job detail, HCP-linked jobs). Writes crew pay as labor unit cost and materials cost onto the job's line items via `bulk_update_job_line_items`; prices are left unchanged. Records `hcpCost` on the job and ticks the closeout checklist item.

@@ -417,6 +417,15 @@
   .ex-saved-del svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2;}
   .ex-saved-msg{font-size:0.78rem; color:#ff8a95; font-weight:600;}
   .ex-hidden-ta{position:fixed; left:-9999px; top:0;}
+  .ex-hcp{margin-top:12px; padding:12px 14px; border:1px solid var(--sky); border-radius:var(--radius); background:var(--surface-2); display:flex; flex-direction:column; gap:10px;}
+  .ex-hcp h4{margin:0; font-family:"Archivo", ui-sans-serif, system-ui, sans-serif;}
+  .ex-hcp-sec{display:flex; flex-direction:column; gap:6px;}
+  .ex-hcp-opt{display:flex; gap:8px; align-items:flex-start; font-size:0.9rem; line-height:1.35;}
+  .ex-hcp-opt input{margin-top:3px;}
+  .ex-hcp-addr{display:grid; grid-template-columns:2fr 1.2fr .6fr .9fr; gap:6px;}
+  @media (max-width:600px){ .ex-hcp-addr{grid-template-columns:1fr 1fr;} }
+  .ex-hcp-o{border-top:1px solid var(--border); padding-top:6px;}
+  .ex-hcp-on{font-weight:700;}
   .tabs .tab{font-size:0.78rem;}
   .ex-sticky{flex-direction:column; align-items:stretch; gap:6px;}
   .ex-st-row{display:flex; align-items:center; justify-content:space-between; gap:10px;}
@@ -4805,8 +4814,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     s.appendChild(h('div', { class: 'ex-actions' }, [
       h('button', { type: 'button', class: 'ex-btn ex-primary', text: 'Copy ' + (state.view === 'internal' ? 'internal detail' : 'scope'), onclick: function(){ copy(scopeText.replace(/^#+ /gm, '').replace(/^- /gm, '• '), copyMsg); } }),
       h('button', { type: 'button', class: 'ex-btn', text: 'Review with Estimate Guru', onclick: function(){ askGuru(priced, T); } }),
+      h('button', { type: 'button', class: 'ex-btn', text: state.hcp && state.hcp.number ? 'In Housecall Pro: #' + state.hcp.number : 'Send to Housecall Pro', 'aria-expanded': String(!!(HS && HS.open)), onclick: function(){ hcpToggle(); } }),
       copyMsg
     ]));
+    if (HS && HS.open) s.appendChild(hcpPanel(priced, T));
     stickyUpdate(T);
   }
   function stickyUpdate(T){
@@ -5106,6 +5117,164 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     try { navigator.clipboard.writeText(text).then(ok, fallback); } catch(e) { fallback(); }
     function fallback(){ var ta = h('textarea', { class: 'ex-hidden-ta' }); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch(e) { msgEl.textContent = 'Select and copy the text above'; } ta.remove(); }
   }
+  // ---------- Send to Housecall Pro (manual, Dec 4, 2026) ----------
+  // One click opens a preview; nothing reaches Housecall Pro until "Create estimate in Housecall Pro".
+  // Uses the local Housecall Pro server (Claude desktop app on Ray's PC): host:housecallpro.
+  // Deleting an estimate here never touches Housecall Pro.
+  var HCPS = 'host:housecallpro', HS = null;
+  function hcpCents(v){ return Math.round(Number(v || 0) * 100); }
+  function hcpErr(e){
+    var c = e && e.code;
+    if (!e || c === 'server_not_connected') return 'Housecall Pro isn’t reachable from here. Open Estimate Guru in the Claude desktop app on your PC (where the Housecall Pro connection lives) and try again.';
+    if (c === 'not_in_manifest' || c === 'approval_required' || c === 'consent_required') return 'Estimate Guru needs your OK to use Housecall Pro. Try again and choose Allow.';
+    return 'Housecall Pro said: ' + (e.message || 'unknown error') + '. Nothing was created.';
+  }
+  function hcpParseAddr(a){
+    a = String(a || '').trim(); var o = { street: '', city: '', state: 'TX', zip: '' };
+    var m = /^(.*?),?\s+([A-Za-z .'-]+?),\s*([A-Za-z]{2})\.?,?\s*(\d{5})(?:-\d{4})?\s*$/.exec(a);
+    if (m) { o.street = m[1].replace(/,\s*$/, ''); o.city = m[2]; o.state = m[3].toUpperCase(); o.zip = m[4];
+      if (!/,/.test(a.split(o.city)[0])) { var w = o.street.split(' '); if (w.length > 3 && /^(ln|dr|rd|st|ave|ct|cir|blvd|way|wy|pl|trl|pkwy|ter|terrace|lane|drive|road|street|court|circle|place)$/i.test(w[w.length - 2])) { o.city = w.pop() + ' ' + o.city; o.street = w.join(' '); } } }
+    else o.street = a;
+    return o;
+  }
+  function hcpWho(){
+    var c = state.customer || {}, gc = c.type === 'gc', g = c.gc || {};
+    var full = gc ? (g.contact || '') : (c.name || ''), parts = full.trim().split(/\s+/);
+    var first = parts.length > 1 ? parts.slice(0, -1).join(' ') : (parts[0] || ''), last = parts.length > 1 ? parts[parts.length - 1] : '';
+    var phone = String(gc ? (g.phone || c.phone || '') : (c.phone || '')).replace(/\D/g, '').slice(-10);
+    return { first: first, last: last, company: gc ? (g.company || '') : '', email: gc ? (g.email || c.email || '') : (c.email || ''), phone: phone,
+      addr: gc ? ((c.site && c.site.address) || c.address || '') : (c.address || '') };
+  }
+  function hcpOptions(priced, T){
+    var anyOpen = priced.some(function(p){ return PKG[p.type].tiers && !isSold(p); });
+    var keys = anyOpen ? TIERS : ['picked'];
+    var pct = T.disc || 0, amt = T.discAmt || 0, reason = (state.discount && state.discount.reason) || '';
+    return keys.map(function(k){
+      var items = priced.map(function(p){
+        var c = lastCalc[p.id], r = c.result, tiered = PKG[p.type].tiers, t = k === 'picked' || isSold(p) ? p.tier : k;
+        var x = tiered ? (c.prices[t] || c.prices.best) : c.prices.best;
+        var desc = ['SCOPE OF WORK'].concat(scopeLines(p, r).map(function(l){ return '- ' + l; }));
+        var how = howWeDoIt(p, r); if (how.length) desc = desc.concat(['', 'How we do it:'], how.map(function(b){ return '- ' + b; }));
+        return { name: p.name + (tiered ? ' – ' + TIER_LABEL[t] + ' (' + tierProduct(p, r, t) + ')' : ''), description: desc.join('\n'), quantity: 1, unit_price: hcpCents(x.price) };
+      });
+      var sum = items.reduce(function(a, it){ return a + it.unit_price; }, 0);
+      var off = (pct > 0 || amt > 0) ? Math.round(sum - Math.max(0, sum * (1 - pct) - hcpCents(amt))) : 0;
+      return { name: k === 'picked' ? 'Proposal' : TIER_LABEL[k], items: items, sum: sum, off: off, reason: reason };
+    });
+  }
+  async function hcpMcp(){ try { return window.claude && window.claude.use ? await window.claude.use('mcp') : null; } catch(e){ return null; } }
+  async function hcpToggle(){
+    if (HS && HS.open) { HS.open = false; renderSummary(); return; }
+    var w = hcpWho(), a = hcpParseAddr(w.addr);
+    HS = { open: true, busy: true, msg: 'Looking for this customer in Housecall Pro…', matches: null, cust: 'new', addrs: null, addr: 'new', form: a, who: w, done: null, mcp: null };
+    renderSummary();
+    var mcp = await hcpMcp(); HS.mcp = mcp;
+    if (!mcp) { HS.busy = false; HS.msg = hcpErr(null); renderSummary(); return; }
+    try {
+      var q = w.phone || w.email || (w.first + ' ' + w.last).trim() || w.company;
+      var pl = payloadOf(await mcp.callTool(HCPS, 'list_customers', { q: q, page_size: 10 }, { cache: false })) || {};
+      HS.matches = (pl.customers || []).slice(0, 8);
+      if (state.hcp && state.hcp.customerId && HS.matches.some(function(m){ return m.id === state.hcp.customerId; })) HS.cust = state.hcp.customerId;
+      else if (HS.matches.length) HS.cust = HS.matches[0].id;
+      HS.msg = HS.matches.length ? '' : 'No match in Housecall Pro. A new customer will be created.';
+      if (HS.cust !== 'new') await hcpLoadAddrs();
+    } catch(e){ HS.msg = hcpErr(e); }
+    HS.busy = false; renderSummary();
+  }
+  async function hcpLoadAddrs(){
+    HS.addrs = null; HS.addr = 'new';
+    try {
+      var pl = payloadOf(await HS.mcp.callTool(HCPS, 'list_customer_addresses', { customer_id: HS.cust, page_size: 20 }, { cache: false })) || {};
+      HS.addrs = pl.addresses || pl.customer_addresses || pl.data || [];
+      var num = (HS.form.street.match(/^\d+/) || [''])[0];
+      var hit = HS.addrs.find(function(x){ return num && String(x.street || '').indexOf(num) === 0; });
+      if (hit) HS.addr = hit.id; else if (!HS.form.street && HS.addrs.length) HS.addr = HS.addrs[0].id;
+    } catch(e){ HS.addrs = []; HS.msg = hcpErr(e); }
+  }
+  function hcpPanel(priced, T){
+    var box = h('div', { class: 'ex-hcp', role: 'region', 'aria-label': 'Send to Housecall Pro' });
+    box.appendChild(h('h4', { text: 'Send to Housecall Pro' }));
+    if (state.hcp && state.hcp.number) box.appendChild(h('p', { class: 'ex-help', text: 'Already sent as Housecall Pro estimate #' + state.hcp.number + ' on ' + String(state.hcp.at || '').slice(0, 10) + '. Creating again makes a second estimate in Housecall Pro.' }));
+    if (HS.msg) box.appendChild(h('p', { class: 'ex-help', text: HS.msg }));
+    if (HS.done) { box.appendChild(h('p', { class: 'ex-saved', text: HS.done })); return box; }
+    if (HS.busy || !HS.mcp) return box;
+    // customer
+    var cs = h('div', { class: 'ex-hcp-sec' }, [h('b', { text: 'Customer' })]);
+    (HS.matches || []).forEach(function(m){
+      var label = [(m.first_name || '') + ' ' + (m.last_name || ''), m.company, m.mobile_number, m.email].filter(function(x){ return x && String(x).trim(); }).join(' · ');
+      var r = h('input', { type: 'radio', name: 'hcp-cust', value: m.id }); r.checked = HS.cust === m.id;
+      r.addEventListener('change', async function(){ HS.cust = m.id; HS.busy = true; renderSummary(); await hcpLoadAddrs(); HS.busy = false; renderSummary(); });
+      cs.appendChild(h('label', { class: 'ex-hcp-opt' }, [r, ' Use existing: ' + label]));
+    });
+    var rn = h('input', { type: 'radio', name: 'hcp-cust', value: 'new' }); rn.checked = HS.cust === 'new';
+    rn.addEventListener('change', function(){ HS.cust = 'new'; HS.addrs = null; HS.addr = 'new'; renderSummary(); });
+    var w = HS.who;
+    cs.appendChild(h('label', { class: 'ex-hcp-opt' }, [rn, ' New customer: ' + [(w.first + ' ' + w.last).trim(), w.company, w.phone, w.email].filter(Boolean).join(' · ')]));
+    box.appendChild(cs);
+    // address
+    var as = h('div', { class: 'ex-hcp-sec' }, [h('b', { text: 'Job address' })]);
+    (HS.addrs || []).forEach(function(x){
+      var r = h('input', { type: 'radio', name: 'hcp-addr', value: x.id }); r.checked = HS.addr === x.id;
+      r.addEventListener('change', function(){ HS.addr = x.id; renderSummary(); });
+      as.appendChild(h('label', { class: 'ex-hcp-opt' }, [r, ' ' + [x.street, x.city, x.state, x.zip].filter(Boolean).join(', ')]));
+    });
+    if (HS.addrs && HS.addrs.length) { var ra = h('input', { type: 'radio', name: 'hcp-addr', value: 'new' }); ra.checked = HS.addr === 'new'; ra.addEventListener('change', function(){ HS.addr = 'new'; renderSummary(); }); as.appendChild(h('label', { class: 'ex-hcp-opt' }, [ra, ' Add this address:'])); }
+    if (HS.addr === 'new') {
+      var grid = h('div', { class: 'ex-hcp-addr' });
+      [['street', 'Street'], ['city', 'City'], ['state', 'State'], ['zip', 'ZIP']].forEach(function(f){
+        var i = h('input', { class: 'ex-in', type: 'text', value: HS.form[f[0]] || '', 'aria-label': f[1], placeholder: f[1] });
+        i.addEventListener('input', function(){ HS.form[f[0]] = i.value; });
+        grid.appendChild(i);
+      });
+      as.appendChild(grid);
+    }
+    box.appendChild(as);
+    // options preview
+    var opts = hcpOptions(priced, T);
+    var os = h('div', { class: 'ex-hcp-sec' }, [h('b', { text: opts.length > 1 ? 'Options the customer will see' : 'What the customer will see' })]);
+    opts.forEach(function(o){
+      var lines = o.items.map(function(it){ return h('div', { class: 'ex-li', text: '• ' + it.name + ': ' + money(it.unit_price / 100) }); });
+      if (o.off) lines.push(h('div', { class: 'ex-li', text: '• Discount' + (o.reason ? ' (' + o.reason + ')' : '') + ': −' + money(o.off / 100) }));
+      os.appendChild(h('div', { class: 'ex-hcp-o' }, [h('div', { class: 'ex-hcp-on', text: o.name + ' — ' + money((o.sum - o.off) / 100) })].concat(lines)));
+    });
+    os.appendChild(h('p', { class: 'ex-help', text: 'Each line carries its scope of work as the description. Housecall Pro adds your standard estimate message. Nothing is emailed or texted to the customer by this step: you send it from Housecall Pro when you are ready.' }));
+    box.appendChild(os);
+    var go = h('button', { type: 'button', class: 'ex-btn ex-primary', text: 'Create estimate in Housecall Pro', onclick: function(){ hcpCreate(opts, go); } });
+    box.appendChild(h('div', { class: 'ex-actions' }, [go, h('button', { type: 'button', class: 'ex-btn', text: 'Cancel', onclick: function(){ HS.open = false; renderSummary(); } })]));
+    return box;
+  }
+  async function hcpCreate(opts, btn){
+    if (!HS || !HS.mcp || HS.busy) return;
+    var mcp = HS.mcp, w = HS.who, f = HS.form;
+    if (HS.addr === 'new' && !(f.street && f.city && f.state && f.zip)) { HS.msg = 'Fill in street, city, state and ZIP for the job address.'; renderSummary(); return; }
+    btn.disabled = true; btn.textContent = 'Creating…'; HS.busy = true;
+    try {
+      var custId = HS.cust;
+      if (custId === 'new') {
+        var ci = { first_name: w.first || undefined, last_name: w.last || undefined, company: w.company || undefined, email: w.email || undefined, mobile_number: w.phone || undefined };
+        var cp = payloadOf(await mcp.callTool(HCPS, 'create_customer', ci, { cache: false })) || {};
+        custId = cp.id || (cp.customer && cp.customer.id);
+        if (!custId) throw { message: 'Housecall Pro did not return the new customer id' };
+      }
+      var addrId = HS.addr;
+      if (addrId === 'new') {
+        var ap = payloadOf(await mcp.callTool(HCPS, 'create_customer_address', { customer_id: custId, street: f.street, city: f.city, state: f.state, zip: f.zip }, { cache: false })) || {};
+        addrId = ap.id || (ap.address && ap.address.id);
+        if (!addrId) throw { message: 'Housecall Pro did not return the new address id' };
+      }
+      function build(withDisc){ return opts.map(function(o){ var li = o.items.map(function(it){ return { name: it.name, description: it.description, quantity: 1, unit_price: it.unit_price }; }); if (withDisc && o.off) li.push({ name: 'Discount' + (o.reason ? ' (' + o.reason + ')' : ''), quantity: 1, unit_price: -o.off }); return { name: o.name, line_items: li }; }); }
+      var note = 'Created from Estimate Guru on ' + new Date().toLocaleDateString('en-US') + (state.id ? ' (estimate ' + state.id + ')' : '');
+      var hasDisc = opts.some(function(o){ return o.off; }), res, discNote = '';
+      try { res = await mcp.callTool(HCPS, 'create_estimate', { customer_id: custId, address_id: addrId, options: build(true), note: note }, { cache: false }); }
+      catch(e1){ if (!hasDisc || (e1 && e1.code === 'server_not_connected')) throw e1; res = await mcp.callTool(HCPS, 'create_estimate', { customer_id: custId, address_id: addrId, options: build(false), note: note + '. Discount to apply in Housecall Pro.' }, { cache: false }); discNote = ' Housecall Pro refused the discount line, so add the discount there.'; }
+      var ep = payloadOf(res) || {};
+      state.hcp = { estimateId: ep.id || null, number: ep.estimate_number || null, customerId: custId, addressId: addrId, at: new Date().toISOString() };
+      dirty = true; scheduleSave();
+      HS.busy = false; HS.done = 'Created Housecall Pro estimate' + (ep.estimate_number ? ' #' + ep.estimate_number : '') + '. Review and send it to the customer from Housecall Pro.' + discNote;
+      renderSummary();
+    } catch(e){ HS.busy = false; HS.msg = hcpErr(e) + (HS.cust === 'new' ? ' (If a new customer was created before the error, choose it from the list next time.)' : ''); btn.disabled = false; renderSummary(); }
+  }
+
   function askGuru(priced, T){
     var text = internalText(priced, T) + '\n\n' + scopeTextFor(priced, T);
     if (window.PaintGuruAsk) window.PaintGuruAsk('Review this estimate for ' + (custTitle() || 'this customer') + (state.customer.type === 'gc' ? ' (we are the sub for this GC)' : '') + '. Flag anything that looks off, missing scope, or margin risk, and suggest how to present it:\n\n' + text.slice(0, 6000));
@@ -5122,6 +5291,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
   function bodyOf(st){
     var body = { customer: st.customer, packages: st.packages, promos: st.promos, view: st.view, customGp: st.customGp || '', noSundries: !!st.noSundries, jobNotes: st.jobNotes || blankNotes(), discount: st.discount || {}, createdAt: st.createdAt || Date.now(), updatedAt: Date.now(), title: custTitle(st.customer) || 'Untitled estimate', kind: st.customer.type || 'homeowner' };
     if (st.drive && typeof st.drive === 'object') body.drive = st.drive;
+    if (st.hcp && typeof st.hcp === 'object') body.hcp = st.hcp;
     var js = JSON.stringify(body);
     if (js.length > 240000) {
       var b2 = JSON.parse(js), th = [];
@@ -5385,6 +5555,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     state.packages = (x.packages || []).filter(function(p){ return p && PKG[p.type]; }).map(function(p){ return Object.assign(newPkg(p.type), p, { open: false }); });
     state.promos = x.promos || {}; state.view = x.view || 'customer'; state.customGp = x.customGp || ''; state.noSundries = !!x.noSundries; state.jobNotes = Object.assign(blankNotes(), x.jobNotes || {}); state.discount = x.discount || { pct: '', amt: '', reason: '' }; state.createdAt = x.createdAt || Date.now();
     if (x.drive && typeof x.drive === 'object') state.drive = x.drive;
+    if (x.hcp && typeof x.hcp === 'object') state.hcp = x.hcp;
+    HS = null;
     dirty = false; render();
     kickPending();
   }

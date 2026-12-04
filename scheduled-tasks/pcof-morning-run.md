@@ -4,7 +4,7 @@
 - Approval: automatic · Notifications: push
 - Task id: trig_01TEMXaSURtTkL7RCmaaJsVi
 - Setup doc: https://claude.ai/artifact/QmxiYZvBmWH1Ua8YoF2QWe
-- Version: v3.1 (Dec 3, 2026: Ops Guru jobs now read from PCOF Guru ops_jobs). v3 (Dec 3, 2026). v2 (Dec 1) moved tasks to Asana + TO-DO blocks and added the Rainy Day rule. v3 adds gray-on-done blocks, fixed-event preset task sets, Stephen's brief, hand-offs and the VSB flag.
+- Version: v3.2 (Dec 4, 2026: Housecall Pro sync flags in the brief; names updated to Paint Guru / Estimate Guru). v3.1 (Dec 3, 2026: Ops Guru jobs now read from ops_jobs). v3 (Dec 3, 2026). v2 (Dec 1) moved tasks to Asana + TO-DO blocks and added the Rainy Day rule. v3 adds gray-on-done blocks, fixed-event preset task sets, Stephen's brief, hand-offs and the VSB flag.
 
 ## Instructions
 
@@ -116,13 +116,13 @@ Scan the calendar from the target day through 7 days ahead. For each event that 
 - **Duplicate check**: every prep task's notes carry the line "Event ID: <calendar event id>". Search the project's open and recently completed tasks for that line first; if it exists, don't create another (if the event moved, add a comment with the new time instead).
 - **Format**: one parent task plus checklist subtasks. create_tasks for the parent (project 1220937299370410, section This Week, assignee "me", due_on = event date minus lead days, or the target day if that date has passed), then create_tasks with parent = the new task's GID for each subtask (assignee "me", same due_on).
 - Parent name: "Prep: <Customer or job> – <event type> <Day M/D h:mm AM>". Prefix "🚨 " if the territory check finds a DFW ZIP or a ZIP outside 75xxx/76xxx (refer out before the appointment).
-- Parent html_notes: `<strong>Mode: Desk</strong>`, customer name, phone, address, ZIP and territory result, service requested, lead source, a Google Maps link `https://www.google.com/maps/search/?api=1&query=<URL-encoded address>`, the calendar event link (htmlLink), "Event ID: <id>", and the relevant Guru links: Paint Guru https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E, Ops Guru and Sales Guru (both tabs in PCOF Guru) https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae.
-- Pull details from the event (Acuity fields: Name, Phone, Address, City, ZIP, service, "How did you hear about us?"), the Service Center emails for that phone, and the Ops Guru job (read-only: PCOF Guru collection "ops_jobs" with ArtifactData, url https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae) when the event is for a sold job. Put what you find in the notes so Ray doesn't have to look it up. Never write to Paint Guru or Ops Guru.
+- Parent html_notes: `<strong>Mode: Desk</strong>`, customer name, phone, address, ZIP and territory result, service requested, lead source, a Google Maps link `https://www.google.com/maps/search/?api=1&query=<URL-encoded address>`, the calendar event link (htmlLink), "Event ID: <id>", and the relevant Guru links: Estimate Guru https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E, Ops Guru and Sales Guru (both tabs in the Paint Guru app) https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae.
+- Pull details from the event (Acuity fields: Name, Phone, Address, City, ZIP, service, "How did you hear about us?"), the Service Center emails for that phone, and the Ops Guru job (read-only: Paint Guru app collection "ops_jobs" with ArtifactData, url https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae) when the event is for a sold job. Put what you find in the notes so Ray doesn't have to look it up. Never write to Estimate Guru or Ops Guru.
 
 | Preset | Matches (event title, case-insensitive) | Lead | Checklist subtasks |
 | --- | --- | --- | --- |
-| Consult prep | "consult", "On-Site Consultation", "Estimate" (Acuity bookings) | 1 day | Review lead notes (Service Center call notes, Acuity answers, Sales Guru lead) · Look at the house on Google Maps (street view, size, stories, exterior condition) · Check territory ZIP: Frisco vs Paint Corps DFW (result in notes; refer out if DFW) · Confirm the appointment with the customer (call or text) · Pre-populate customer info into the Paint Guru estimator (name, phone, address, service, source from the notes) |
-| Colors appointment | "color" | 1 day | Confirm the appointment with the customer · Open the sold estimate in Paint Guru and the job in Ops Guru (package, tier, coating system) · Pack fan deck and samples · After the visit: record colors and check off "Colors confirmed" in Ops Guru |
+| Consult prep | "consult", "On-Site Consultation", "Estimate" (Acuity bookings) | 1 day | Review lead notes (Service Center call notes, Acuity answers, Sales Guru lead) · Look at the house on Google Maps (street view, size, stories, exterior condition) · Check territory ZIP: Frisco vs Paint Corps DFW (result in notes; refer out if DFW) · Confirm the appointment with the customer (call or text) · Pre-populate customer info into the Estimate Guru estimator (name, phone, address, service, source from the notes) |
+| Colors appointment | "color" | 1 day | Confirm the appointment with the customer · Open the sold estimate in Estimate Guru and the job in Ops Guru (package, tier, coating system) · Pack fan deck and samples · After the visit: record colors and check off "Colors confirmed" in Ops Guru |
 | Material pickup / delivery | "pickup", "pick up", "delivery", "Sherwin", "material" | 1 day | Confirm the order is ready with the store · Check quantities against the estimate · Confirm who picks up or the delivery address and time · Check off "Pickup or delivery scheduled" in Ops Guru |
 | Job start | "job start", "start:", or the first day of a job event with "(Sub:" in the title; also any Ops Guru job whose start date falls in the window | 3 days | Crew accepted and confirmed for the start date · Sub COI and W-9 on file (Sub Paperwork Tracker) · Materials ordered and pickup or delivery set · Customer reminder: start date, arrival time, access, pets, parking, hardware removal · Schedule the day-1 scope walk-through (crew lead, PM, customer) |
 | Final walk-through | "walk-through", "walkthrough", "final walk" | 1 day | Confirm time with the customer and crew lead · Review the punch list with the crew lead · Final invoice ready in Housecall Pro · Touch-up paint labeled for the customer · Review request ready to send · After signing: check off "Final walk-through signed" in Ops Guru (warranty starts) |
@@ -137,6 +137,13 @@ Lead times and checklists are Ray's to change; edit this table and re-export.
 - In the brief, flag each scheduled sub missing a COI or W-9, with the job name and date.
 - Also flag any scheduled sub not on the tracker at all. Read-only: do not edit the tracker.
 
+## 4b. Housecall Pro sync flags
+- Read the newest doc in the Paint Guru app collection "hcp_sync_log" (ArtifactData, url https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae, read-only). The HCP nightly sync writes it at 8:52 PM; the doc id is the date.
+- If the newest doc is older than yesterday, or has ok:false, note "HCP sync didn't run last night (PC off or Claude app closed?)".
+- Otherwise list its exceptions (kind, HCP job number, customer, detail), most urgent first: jobs starting within 3 days without crew or materials; then payments on canceled jobs; then jobs past their scheduled end; then the rest.
+- Make an Asana task (step 3a rules, with the duplicate check) only for "starting within 3 days without crew or materials" and "payment on a canceled job". The rest are listed in the brief only.
+- Never write to hcp_sync_log or to Housecall Pro.
+
 ## 5. Morning brief
 Create a Google Doc "Morning Brief – <Day, Mon D>" in "Morning Briefs". Keep it short and scannable:
 1. **Today's calendar**: meetings and jobs with times and addresses, travel windows, and the TO-DO blocks with their times. Then the Asana task count: carried over (open and overdue, with original due dates) and new today, plus Road / Desk / Errand counts, and blocks grayed vs left open from earlier days (step 3d).
@@ -146,7 +153,8 @@ Create a Google Doc "Morning Brief – <Day, Mon D>" in "Morning Briefs". Keep i
 5. **New leads and callbacks**: from the Service Center emails since the window start. Note which callbacks are already booked.
 6. **Service Center last week**: the step 2 numbers, booking rate vs the prior week, and out-of-territory bookings.
 7. **Sub paperwork flags** (step 4).
-8. **Triage summary**: counts labelled, archived and trashed, with the trashed senders listed so Ray can rescue any.
+8. **Housecall Pro sync flags** (step 4b), or the "didn't run" note.
+9. **Triage summary**: counts labelled, archived and trashed, with the trashed senders listed so Ray can rescue any.
 
 ### 5b. Stephen's brief (Ray reviews and sends it himself)
 Create a second Google Doc "Stephen Brief – <Day, Mon D>" in the same folder, written to Stephen, polished and ready to forward. Never send it, share it, or email it.
@@ -166,12 +174,12 @@ Drive can't edit Docs in place, so the log lives inside each day's brief. Gather
 - any errors or assumptions
 Don't create any other log files.
 
-## 6b. PCOF Guru app (Chief of Staff tab)
+## 6b. Paint Guru app (Chief of Staff tab)
 After the Drive briefs exist, write the same brief as data with the ArtifactData tool:
 - url https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae
 - collection "cos_briefs", doc_id = the target day as YYYY-MM-DD
 - Use "get" first. If the doc exists, replace it with "set" and if_version from the get; otherwise "set" without it.
-- Never write any other collection (reading ops_jobs in step 3e is fine).
+- Never write any other collection (reading ops_jobs in step 3e and hcp_sync_log in step 4b is fine).
 
 Shape (plain text in every field, no emoji, keep each field short):
 ```
@@ -184,6 +192,7 @@ Shape (plain text in every field, no emoji, keep each field short):
  presets: [{kind: "consult"|"colors"|"materials"|"jobstart"|"walkthrough", event, when:"Thu 12/4 10:00 AM", task, link, steps (number), done (number), flag}],
  callLog: {file, weekOf:"YYYY-MM-DD", total, solicitors, hangups, real, appts, rate (0-1), prevRate (0-1), outOfTerritory:[str], openCallbacks:[str]},
  subFlags: [{sub, job, date:"YYYY-MM-DD", missing}],
+ hcpFlags: {syncDate:"YYYY-MM-DD", ok (bool), items:[{kind, hcpJob, customer, detail}]},
  triage: {threads, labelled, archived, trashed, trashedSenders:[str], notes:[str]},
  notes: [str]}
 ```
@@ -195,5 +204,5 @@ End with a short summary for Ray's phone, 3–5 lines:
 - number of RAY FOLLOW UP items (and how many are VSB)
 - TO-DO blocks (times), Asana tasks carried over / new, prep tasks for upcoming events
 - new leads and callbacks
-- sub paperwork flags, and "Stephen's brief ready to review" with its link
+- sub paperwork flags and Housecall Pro sync flags (count, or "HCP sync didn't run"), and "Stephen's brief ready to review" with its link
 - the link to the brief

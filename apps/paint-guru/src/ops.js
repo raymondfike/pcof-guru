@@ -2,6 +2,7 @@
 /* PCOF Guru · Ops Guru module
  * Owns collection: ops_jobs/{jobId}  (moved here from the standalone Ops Guru artifact, Dec 3, 2026)
  * Written by: Ray and Stephen in the app; the hourly "Paint Guru → Ops Guru sold-job sync" scheduled task (creates jobs, fills value).
+ * Housecall Pro (Dec 4, 2026): via the mcp capability, local server host:housecallpro (list_job_line_items, bulk_update_job_line_items), only for the manual "Job cost to Housecall Pro" send.
  * Asana: via the mcp capability (Asana: create_tasks, update_tasks, get_task). A step sent to Asana is linked in job.asana[stepId];
  *        ticking the step here closes that Asana task, unticking reopens it.
  * Job shape: {id, customer, address, phone, type: painting|decom, value, days, start, end, pm, crewLead, hcpUrl, asanaUrl, scope,
@@ -254,8 +255,8 @@
       <div class="acts"><button class="btn btn-quiet" type="button" data-add="offers">Add crew offer</button><button class="btn btn-quiet" type="button" data-copy="offer">Copy offer for Discord</button></div>
     </section>
     <section><h3>Materials<small>final quantities feed job costing</small></h3>
-      ${mats.length ? '<div class="orow r-mat rh"><span>Product</span><span>Unit</span><span>Ordered</span><span>Final used</span><span></span></div>' : ""}
-      ${mats.map((m, i) => `<div class="orow r-mat"><input data-l="materials" data-i="${i}" data-k="item" value="${esc(m.item)}" placeholder="Product" aria-label="Product"><input data-l="materials" data-i="${i}" data-k="unit" value="${esc(m.unit)}" placeholder="gal" aria-label="Unit"><input data-l="materials" data-i="${i}" data-k="ordered" type="number" min="0" step="0.25" value="${esc(m.ordered)}" placeholder="Ordered" aria-label="Ordered"><input data-l="materials" data-i="${i}" data-k="final" type="number" min="0" step="0.25" value="${esc(m.final)}" placeholder="Final" aria-label="Final used"><button class="btn btn-icon" type="button" data-del="materials" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
+      ${mats.length ? '<div class="orow r-mat rh"><span>Product</span><span>Unit</span><span>Ordered</span><span>Final used</span><span>$ / unit (cost)</span><span></span></div>' : ""}
+      ${mats.map((m, i) => `<div class="orow r-mat"><input data-l="materials" data-i="${i}" data-k="item" value="${esc(m.item)}" placeholder="Product" aria-label="Product"><input data-l="materials" data-i="${i}" data-k="unit" value="${esc(m.unit)}" placeholder="gal" aria-label="Unit"><input data-l="materials" data-i="${i}" data-k="ordered" type="number" min="0" step="0.25" value="${esc(m.ordered)}" placeholder="Ordered" aria-label="Ordered"><input data-l="materials" data-i="${i}" data-k="final" type="number" min="0" step="0.25" value="${esc(m.final)}" placeholder="Final" aria-label="Final used"><input data-l="materials" data-i="${i}" data-k="cost" type="number" min="0" step="0.01" value="${esc(m.cost)}" placeholder="$ cost" aria-label="Cost per unit in dollars"><button class="btn btn-icon" type="button" data-del="materials" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
       <div class="acts"><button class="btn btn-quiet" type="button" data-add="materials">Add material</button></div>
     </section>
     <section><h3>Hardware removed<small>${hw.length ? `${hwRet} of ${hw.length} returned` : "track it so it all goes back"}</small></h3>
@@ -263,6 +264,11 @@
       ${hw.map((h, i) => `<div class="orow r-hw"><input data-l="hardware" data-i="${i}" data-k="item" value="${esc(h.item)}" placeholder="Outlet covers" aria-label="Item"><input data-l="hardware" data-i="${i}" data-k="loc" value="${esc(h.loc)}" placeholder="Kitchen" aria-label="Location"><input data-l="hardware" data-i="${i}" data-k="qty" type="number" min="0" value="${esc(h.qty)}" aria-label="Quantity"><label class="ret"><input type="checkbox" data-l="hardware" data-i="${i}" data-k="ret"${h.ret ? " checked" : ""}>Back on</label><button class="btn btn-icon" type="button" data-del="hardware" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
       <div class="acts"><button class="btn btn-quiet" type="button" data-add="hardware">Add hardware</button></div>
     </section>
+    ${hcpOf(j) && !S.readOnly ? `<section><h3>Job cost to Housecall Pro<small>${j.hcpCost && j.hcpCost.at ? `sent ${esc(fmt(String(j.hcpCost.at).slice(0, 10)))}` : "you confirm before anything is sent"}</small></h3>
+      <p class="now">Crew pay from the accepted offer goes on the labor line's cost. Final materials used, at their $ / unit cost, go on the material lines. Prices and the scope text the customer sees don't change. Nothing changes in Housecall Pro until you press Send.</p>
+      <div id="ops-hc-out" aria-live="polite"></div>
+      <div class="acts"><button class="btn btn-quiet" type="button" data-hc="preview">${j.hcpCost ? "Preview again" : "Preview job cost"}</button></div>
+    </section>` : ""}
     <section><h3>Warranty and callbacks</h3>
       <div class="fgrid">${fld(j, "finalWalk", "Final walk-through signed", "date")}<label class="f">Warranty ends<input value="${e ? esc(iso(e)) : ""}" type="date" disabled></label></div>
       ${cb.map((c, i) => `<div class="orow r-cb" style="margin-top:8px"><input data-l="callbacks" data-i="${i}" data-k="date" type="date" value="${esc(c.date)}" aria-label="Date"><input data-l="callbacks" data-i="${i}" data-k="issue" value="${esc(c.issue)}" placeholder="Touch-up or issue" aria-label="Issue"><label class="ret"><input type="checkbox" data-l="callbacks" data-i="${i}" data-k="done"${c.done ? " checked" : ""}>Fixed</label><button class="btn btn-icon" type="button" data-del="callbacks" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
@@ -311,10 +317,96 @@
   function openD(id) { S.openId = id; const dr = drawer(); dr.hidden = false; document.getElementById("ops-scrim").hidden = false; detail(); dr.scrollTop = 0; aRefresh(S.jobs.get(id)); const i = dr.querySelector("#ops-dclose"); if (i) i.focus(); }
   function closeD() { const was = S.openId; S.openId = null; const dr = drawer(); if (dr) dr.hidden = true; const sc = document.getElementById("ops-scrim"); if (sc) sc.hidden = true; if (was && S.root) { const b = S.root.querySelector(`[data-open="${CSS.escape(was)}"]`); if (b) b.focus(); } }
 
+  // ---- Job cost to Housecall Pro (manual, Dec 4, 2026) ----
+  // Reads the job's line items from the local Housecall Pro server (Claude desktop app on Ray's PC), shows the change,
+  // and only on Send writes them back with costs filled in. Prices, descriptions and discounts are sent back unchanged.
+  const HCP = "host:housecallpro";
+  let HC = null;
+  const hcpJobId = j => { const m = /jobs\/(job_[0-9a-f]+)/.exec(j.hcpUrl || ""); return m ? m[1] : null; };
+  const cents = v => Math.round(Number(v || 0) * 100);
+  const usd = c => "$" + (Number(c || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function hcErr(e) {
+    const c = e && e.code;
+    if (c === "server_not_connected" || !S.mcp) return "Housecall Pro isn't reachable from here. Open the Paint Guru app in the Claude desktop app on your PC (where the Housecall Pro connection lives) and try again.";
+    if (c === "not_in_manifest" || c === "approval_required" || c === "consent_required") return "The app needs your OK to use Housecall Pro. Try again and choose Allow.";
+    return "Housecall Pro returned an error: " + (e && e.message ? e.message : "unknown") + ". Nothing was changed.";
+  }
+  function hcPlan(j, items) {
+    const keep = it => ({ id: it.id, name: it.name, description: it.description == null ? "" : it.description, unit_price: it.unit_price || 0, unit_cost: it.unit_cost || 0, quantity: it.quantity == null ? 1 : it.quantity, kind: it.kind, taxable: !!it.taxable });
+    const next = items.map(keep), rows = [], warn = [];
+    const pay = (j.offers || []).filter(o => o.status === "accepted").reduce((s, o) => s + (Number(o.pay) || 0), 0);
+    const labor = next.filter(it => it.kind === "labor");
+    let laborCost = 0;
+    if (!labor.length) warn.push("No labor line on this job in Housecall Pro, so crew pay can't be placed.");
+    else if (!pay) warn.push("No accepted crew offer with pay, so labor cost is left as it is.");
+    else {
+      const base = labor.reduce((s, it) => s + it.unit_price * it.quantity, 0), payC = cents(pay);
+      let left = payC;
+      labor.forEach((it, i) => {
+        const share = i === labor.length - 1 ? left : Math.round(base ? payC * (it.unit_price * it.quantity) / base : payC / labor.length);
+        left -= share;
+        const before = it.unit_cost * it.quantity; it.unit_cost = Math.round(share / (it.quantity || 1));
+        rows.push({ name: it.name, kind: "Labor", qty: it.quantity, before, after: it.unit_cost * it.quantity });
+      });
+      laborCost = payC;
+    }
+    let matCost = 0;
+    (j.materials || []).filter(m => m.item && m.final !== "" && m.final != null).forEach(m => {
+      const q = Number(m.final) || 0, uc = m.cost === "" || m.cost == null ? null : cents(m.cost);
+      if (uc == null) warn.push(`${m.item}: no $ / unit cost entered, so it goes over at $0.`);
+      const nm = String(m.item).toLowerCase();
+      const hit = next.find(it => it.kind === "materials" && !it._used && !it.unit_price && (String(it.name).toLowerCase().includes(nm) || nm.includes(String(it.name).toLowerCase())));
+      if (hit) {
+        const before = hit.unit_cost * hit.quantity; hit._used = true; hit.quantity = q; hit.unit_cost = uc || 0;
+        rows.push({ name: hit.name, kind: "Material (existing line)", qty: q, before, after: hit.unit_cost * q });
+      } else {
+        next.push({ name: m.item + (m.unit ? ` (${m.unit})` : ""), description: "Final material used (from Ops Guru)", unit_price: 0, unit_cost: uc || 0, quantity: q, kind: "materials", taxable: false, _new: true });
+        rows.push({ name: m.item, kind: "Material (new line, $0 price)", qty: q, before: 0, after: (uc || 0) * q });
+      }
+      matCost += (uc || 0) * q;
+    });
+    if (!(j.materials || []).some(m => m.item && m.final !== "" && m.final != null)) warn.push("No final material quantities entered in Materials above.");
+    const payload = next.map(it => { const o = Object.assign({}, it); delete o._used; delete o._new; return o; });
+    return { rows, warn, laborCost, matCost, payload, changed: rows.length > 0 };
+  }
+  async function hcPreview() {
+    const j = S.jobs.get(S.openId), out = document.getElementById("ops-hc-out"); if (!j || !out) return;
+    HC = null;
+    const id = hcpJobId(j);
+    if (!id) { out.textContent = "This job has no Housecall Pro job link, so there's nothing to send to."; return; }
+    if (!S.mcp) { out.textContent = hcErr(null); return; }
+    out.textContent = "Reading this job's line items from Housecall Pro…";
+    let items;
+    try { const r = await S.mcp.callTool(HCP, "list_job_line_items", { job_id: id }); const p = r && r.payload; items = (p && (p.data || p.line_items)) || []; }
+    catch (e) { out.textContent = hcErr(e); return; }
+    if (S.openId !== j.id) return;
+    const plan = hcPlan(j, items);
+    HC = { jid: j.id, id, plan };
+    out.innerHTML = `<div class="orow rh" style="grid-template-columns:2fr 1.3fr .6fr 1fr 1fr"><span>Housecall Pro line</span><span>Change</span><span>Qty</span><span>Cost before</span><span>Cost after</span></div>`
+      + plan.rows.map(r => `<div class="orow" style="grid-template-columns:2fr 1.3fr .6fr 1fr 1fr"><span>${esc(r.name)}</span><span>${esc(r.kind)}</span><span>${esc(String(r.qty))}</span><span>${usd(r.before)}</span><span><b>${usd(r.after)}</b></span></div>`).join("")
+      + `<p class="now">Labor cost ${usd(plan.laborCost)} · materials cost ${usd(plan.matCost)} · total job cost ${usd(plan.laborCost + plan.matCost)}. The job's other ${items.length - plan.rows.filter(r => !/new line/.test(r.kind)).length} line(s), including any discount, go back unchanged.</p>`
+      + (plan.warn.length ? `<ul class="now">${plan.warn.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : "")
+      + (plan.changed ? `<div class="acts"><button class="btn" type="button" data-hc="send">Send to Housecall Pro</button></div>` : `<p class="now">Nothing to send yet.</p>`);
+  }
+  async function hcSend(btn) {
+    const j0 = S.jobs.get(S.openId), out = document.getElementById("ops-hc-out");
+    if (!HC || !j0 || HC.jid !== j0.id || !out) return;
+    btn.disabled = true; btn.textContent = "Sending…";
+    try { await S.mcp.callTool(HCP, "bulk_update_job_line_items", { job_id: HC.id, line_items: HC.plan.payload }); }
+    catch (e) { btn.disabled = false; btn.textContent = "Send to Housecall Pro"; out.insertAdjacentHTML("beforeend", `<p class="now">${esc(hcErr(e))}</p>`); return; }
+    const j = clone(j0), p = HC.plan;
+    j.hcpCost = { at: new Date().toISOString(), labor: p.laborCost / 100, materials: p.matCost / 100, lines: p.payload.length };
+    j.checks = j.checks || {}; j.checks.cl_hcp = true; if ((j.materials || []).some(m => m.final !== "" && m.final != null)) j.checks.cl_qty = true;
+    HC = null; change(j, true);
+    toast(`Sent to Housecall Pro: ${usd(p.laborCost)} labor, ${usd(p.matCost)} materials.`);
+  }
+
   async function onDrawerClick(ev) {
     const el = ev.target.closest("button"); if (!el) return;
     if (el.id === "ops-dclose") { closeD(); return; }
     if (el.dataset.asend) { aSend(S.openId, el.dataset.asend, el.dataset.who); return; }
+    if (el.dataset.hc === "preview") { hcPreview(); return; }
+    if (el.dataset.hc === "send") { hcSend(el); return; }
     if (el.dataset.async) { const l = ((S.jobs.get(S.openId) || {}).asana || {})[el.dataset.async]; if (l && l.gid) { el.disabled = true; aClose(l.gid, true); } return; }
     const j0 = S.jobs.get(S.openId); if (!j0) return; const j = clone(j0);
     if (el.dataset.add) { (j[el.dataset.add] = j[el.dataset.add] || []).push(el.dataset.add === "offers" ? { status: "offered", sent: iso(today()) } : el.dataset.add === "callbacks" ? { date: iso(today()) } : {}); change(j, true); return; }

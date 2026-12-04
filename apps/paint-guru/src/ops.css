@@ -49,7 +49,7 @@
 .ops-d .asn .btn{padding:6px 9px;font-size:13px}
 .ops-d .asn a{font:600 13px/1 var(--body);white-space:nowrap}
 .ops-d .orow{display:grid;gap:8px;align-items:center;margin-bottom:8px}
-.ops-d .r-off{grid-template-columns:2fr 1fr 1.2fr 1.2fr 40px}.ops-d .r-mat{grid-template-columns:2fr .9fr 1fr 1fr 40px}.ops-d .r-hw{grid-template-columns:2fr 1.4fr .8fr auto 40px}.ops-d .r-cb{grid-template-columns:1.1fr 2.4fr auto 40px}
+.ops-d .r-off{grid-template-columns:2fr 1fr 1.2fr 1.2fr 40px}.ops-d .r-mat{grid-template-columns:2fr .8fr .9fr .9fr 1fr 40px}.ops-d .r-hw{grid-template-columns:2fr 1.4fr .8fr auto 40px}.ops-d .r-cb{grid-template-columns:1.1fr 2.4fr auto 40px}
 .ops-d .rh{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
 .ops-d .ret{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.ops-d .ret input{width:18px;height:18px;accent-color:var(--good)}
 .ops-d .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
