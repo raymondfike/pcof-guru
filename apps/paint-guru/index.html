@@ -178,6 +178,8 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
 .adj-form label,.cash-form label{font-size:12px;font-weight:600;color:var(--muted)}
 .adj-form input[type=number]{width:130px}.adj-form input[type=text]{flex:1 1 180px}
 .cash-form input[type=number]{width:160px}
+.cash-book{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+.cash-book .gap{font-weight:600}.cash-book .gap.bad{color:var(--bad)}
 .note{font-size:13px;color:var(--warn);margin:10px 0 0}
 .plan-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
 .plan-side{position:sticky;top:16px;display:grid;gap:0}
@@ -902,9 +904,19 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
       key, doc, lines, unmapped: mapped.unmapped, mtd, asOf, pace,
       cogs: lines.cogs || 0, opex: E.opexOf(lines),
       revenue: rev ? Number(rev.value) : null, revenueSource: rev ? rev.source : null,
-      cash: doc.cash && doc.cash.balance != null ? Number(doc.cash.balance) : null
+      cash: bankCash(doc) ? Number(bankCash(doc).balance) : null,
+      cashAsOf: bankCash(doc) ? (bankCash(doc).asOf || null) : null,
+      book: bookCash(doc) ? Number(bookCash(doc).balance) : null,
+      bookAsOf: bookCash(doc) ? (bookCash(doc).asOf || null) : null
     };
   }
+  // Cash on hand is the balance Navy Federal reports (Ray's rule). QuickBooks' bank-account total is the
+  // book balance: it only counts reviewed transactions, so it is shown beside the bank figure, never as cash.
+  // Older docs stored the QuickBooks total in `cash` with source "quickbooks"; treat those as book.
+  function bankCash(doc) { const c = doc && doc.cash; return c && c.balance != null && c.source !== "quickbooks" ? c : null; }
+  function bookCash(doc) { if (doc && doc.book && doc.book.balance != null) return doc.book; const c = doc && doc.cash; return c && c.balance != null && c.source === "quickbooks" ? c : null; }
+  function daysOld(iso) { if (!iso) return null; const t = Date.parse(iso + "T12:00:00"); return isNaN(t) ? null : Math.floor((Date.now() - t) / 864e5); }
+  const CASH_STALE_DAYS = 2, CASH_GAP_FLAG = 500;
   function actualKeys() { return E.MONTHS.filter(k => S.actuals[k]); }
   function selectedMonth() {
     const keys = actualKeys();
@@ -919,6 +931,11 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
   }
 
   /* ---------------- flags (what needs attention) ---------------- */
+  function cashLabel(x) {
+    const age = daysOld(x.cashAsOf);
+    const when = x.cashAsOf ? F.day(x.cashAsOf) : lbl(x.key);
+    return "Navy Federal, as of " + when + (age != null && age > CASH_STALE_DAYS ? " (" + age + " days old)" : "") + " vs plan";
+  }
   function flags(model) {
     const out = [];
     const keys = actualKeys();
@@ -934,8 +951,17 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     const unm = {};
     keys.forEach(k => Object.assign(unm, actualFor(k).unmapped));
     if (Object.keys(unm).length) out.push({ level: "warn", title: Object.keys(unm).length + " QuickBooks account" + (Object.keys(unm).length > 1 ? "s aren't" : " isn't") + " mapped", body: Object.keys(unm).join(", ") + ". They're counted under Other until you map them on the Data tab.", action: { label: "Map accounts", go: "budget-data" } });
-    const noCash = keys.filter(k => actualFor(k).cash == null);
-    if (noCash.length) out.push({ level: "info", title: "Cash balance missing for " + noCash.map(lbl).join(", "), body: "Enter the Navy Federal balance on the Actuals tab so cash tracks against the plan.", action: { label: "Enter cash", go: "budget-actuals", month: noCash[noCash.length - 1] } });
+    const cur = keys[keys.length - 1], lastBank = keys.filter(k => actualFor(k).cash != null).pop();
+    if (cur) {
+      const lb = lastBank ? actualFor(lastBank) : null, age = lb ? daysOld(lb.cashAsOf) : null;
+      if (!lb || lastBank !== cur) out.push({ level: "warn", title: "No Navy Federal balance for " + lbl(cur), body: "Cash on hand comes from the bank, not QuickBooks. Enter today's Navy Federal balance on the Actuals tab.", action: { label: "Enter cash", go: "budget-actuals", month: cur } });
+      else if (age != null && age > CASH_STALE_DAYS) out.push({ level: "warn", title: "Cash on hand is " + age + " days old", body: "Last Navy Federal balance was " + F.money(lb.cash, { cents: true }) + " on " + F.day(lb.cashAsOf) + ". Enter today's balance on the Actuals tab.", action: { label: "Update cash", go: "budget-actuals", month: cur } });
+      const c = actualFor(cur);
+      if (c.cash != null && c.book != null) {
+        const gap = c.book - c.cash;
+        if (Math.abs(gap) > CASH_GAP_FLAG) out.push({ level: "warn", title: "QuickBooks is " + F.money(Math.abs(gap), { cents: true }) + (gap > 0 ? " higher" : " lower") + " than the bank", body: "QuickBooks shows " + F.money(c.book, { cents: true }) + (c.bookAsOf ? " (" + F.day(c.bookAsOf) + ")" : "") + "; Navy Federal shows " + F.money(c.cash, { cents: true }) + (c.cashAsOf ? " (" + F.day(c.cashAsOf) + ")" : "") + ". The books are behind: review the QuickBooks bank feed, match deposits sitting in Undeposited funds, and reconcile.", action: { label: "See cash", go: "budget-actuals", month: cur } });
+      }
+    }
     (S.settings && S.settings.notes || []).forEach(n => out.push(n));
     return out;
   }
@@ -1006,7 +1032,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
       <section class="kpis" aria-label="Key numbers">
         ${kpi(a && a.mtd ? "Spend to date" : "Spend this month", mAct, mBud, "Operating expenses vs paced budget", true)}
         ${kpi("Fiscal year spend", fyAct, fyBud, "Sep 1 to " + (a && a.mtd ? F.day(a.asOf) : "end of " + lbl(sel)), true)}
-        ${kpi("Cash on hand", cashA, cashP, lastCashKey ? "As of " + (actualFor(lastCashKey).doc.cash.asOf ? F.day(actualFor(lastCashKey).doc.cash.asOf) : lbl(lastCashKey)) + " vs plan" : "Not entered yet", false)}
+        ${kpi("Cash on hand", cashA, cashP, lastCashKey ? cashLabel(actualFor(lastCashKey)) : "Navy Federal balance not entered yet", false)}
         ${kpi("Operating result", nopA, nopP, a && a.revenue != null ? "Revenue " + F.money(a.revenue) + " (" + esc(a.revenueSource || "") + ")" : "Needs revenue from Sales Guru", false)}
       </section>
       ${fl.length ? `<section class="flags" aria-label="Needs attention"><h2 class="h-sec">Needs attention <span class="count">${fl.length}</span></h2>${fl.map(flagHtml).join("")}</section>` : ""}
@@ -1341,13 +1367,14 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
       ${oneTimePanel(sel, doc)}
       <section class="panel cash-panel">
         <h2 class="h-sec">Cash on hand</h2>
-        <p class="muted">Bank balance from Navy Federal. QuickBooks' bank balance isn't reliable yet, so this is entered by hand or by the sync once the books are fixed.</p>
+        <p class="muted">Cash on hand is the balance Navy Federal shows. Enter it here; the daily sync never overwrites it with QuickBooks.</p>
         <form class="cash-form" data-form="cash">
           <label for="bg-cash">Balance</label><input id="bg-cash" type="number" step="0.01" inputmode="decimal" value="${a.cash != null ? a.cash : ""}" placeholder="0.00">
-          <label for="bg-cash-date">As of</label><input id="bg-cash-date" type="date" value="${esc((doc.cash && doc.cash.asOf) || a.asOf || "")}">
+          <label for="bg-cash-date">As of</label><input id="bg-cash-date" type="date" value="${esc(a.cashAsOf || new Date().toISOString().slice(0, 10))}">
           <button class="btn" type="submit">Save cash</button>
         </form>
-        ${doc.cash && doc.cash.note ? `<p class="note">${esc(doc.cash.note)}</p>` : ""}
+        ${bankCash(doc) && bankCash(doc).note ? `<p class="note">${esc(bankCash(doc).note)}</p>` : ""}
+        ${a.book != null ? `<div class="cash-book"><span>QuickBooks book balance${a.bookAsOf ? ", " + esc(F.day(a.bookAsOf)) : ""}: <strong>${F.money(a.book, { cents: true })}</strong></span>${a.cash != null ? `<span class="${Math.abs(a.book - a.cash) > CASH_GAP_FLAG ? "gap bad" : "gap"}">${Math.abs(a.book - a.cash) < 0.005 ? "Matches the bank" : "QuickBooks is " + F.money(Math.abs(a.book - a.cash), { cents: true }) + (a.book > a.cash ? " higher" : " lower") + " than the bank"}</span>` : ""}<span class="muted small">Not cash on hand. QuickBooks only counts transactions that have been reviewed, so it drifts from the bank until the books are caught up.</span></div>` : ""}
       </section>`;
   }
   function lineRow(l, b, a, doc, accts) {
@@ -1697,7 +1724,8 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
       const v = f.querySelector("#bg-cash").value, d = f.querySelector("#bg-cash-date").value;
       if (v === "" || isNaN(Number(v))) { PCOF.toast("Enter the bank balance", "bad"); return; }
       document.activeElement && document.activeElement.blur();
-      await write(() => PCOF.doc("budget_actuals/" + k).update({ cash: { balance: Number(v), asOf: d || null, source: "manual", note: "Entered in Budget Guru" } }), "Cash saved");
+      const keep = S.actuals[k] && !S.actuals[k].book && S.actuals[k].cash && S.actuals[k].cash.source === "quickbooks" ? { book: S.actuals[k].cash } : {};
+      await write(() => PCOF.doc("budget_actuals/" + k).update(Object.assign(keep, { cash: { balance: Number(v), asOf: d || null, source: "manual", note: "Navy Federal balance entered in Budget Guru" } })), "Cash saved");
     } else if (kind === "save-plan") {
       const name = f.querySelector("#m-name").value.trim(), note = f.querySelector("#m-note").value.trim(), makeActive = f.querySelector("#m-active").checked;
       if (!name) return;

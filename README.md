@@ -65,6 +65,7 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 1. Weather checker for exterior projects.
 2. Materials list connection from the quote (Estimate Guru) into Ops Guru.
 3. Drop-down button for the task assignee that includes Ray.
+4. Budget Guru cash on hand fix (Dec 4, 2026): cash comes from the Navy Federal balance, QuickBooks shown beside it as the book balance with the gap flagged (part 2, built). On hold: part 1, a daily automatic bank balance (Navy Federal email alert read from Gmail; fallback the QuickBooks Banking page; after Lovable, Plaid); part 3, keep the gap small (QuickBooks bank rules, Housecall Pro payments matched to deposits instead of Undeposited funds, Chase card cleanup, Morning Run to-do when the gap is large). Asana: https://app.asana.com/1/1217242453417953/project/1220937299370410/task/1221169704909050
 
 ## Pending
 
