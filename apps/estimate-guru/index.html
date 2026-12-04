@@ -417,6 +417,8 @@
   .ex-saved-del svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2;}
   .ex-saved-msg{font-size:0.78rem; color:#ff8a95; font-weight:600;}
   .ex-hidden-ta{position:fixed; left:-9999px; top:0;}
+  .ph-dl-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px;}
+  .ph-dl-row .ph-msg{flex:1 1 220px;}
   .ex-hcp-text{white-space:pre-wrap; word-break:break-word; font-family:inherit; font-size:0.85rem; line-height:1.5; margin:6px 0 0; color:var(--text);}
   .ex-excl-ta{width:100%; resize:vertical; min-height:60px;}
   .ex-extras{display:flex; flex-direction:column; gap:8px;}
@@ -742,7 +744,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 73 — published Dec 4, 2026 (primer shown in the scope room detail)">v73</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 74 — published Dec 4, 2026 (download package photos for Housecall Pro)">v74</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -4014,6 +4016,115 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     phSaved(st); refreshStrips();
     enqueue(st, p, ph);
   }
+  // ---------- download a package's photos for Housecall Pro (Dec 4, 2026) ----------
+  // One ZIP per package: every photo (full-res from this device or Google Drive, else the thumbnail), with its note
+  // printed in a bar across the bottom so the note travels with the picture into Housecall Pro, plus "Photo notes.txt".
+  var CRC_T = null;
+  function crc32(u8){
+    if (!CRC_T) { CRC_T = new Uint32Array(256); for (var i = 0; i < 256; i++) { var c = i; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_T[i] = c >>> 0; } }
+    var crc = 0xFFFFFFFF; for (var j = 0; j < u8.length; j++) crc = CRC_T[(crc ^ u8[j]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipStore(files){ // [{name, data: Uint8Array}] -> Blob (stored, no compression; photos are already compressed)
+    var enc = new TextEncoder(), parts = [], central = [], off = 0;
+    var d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF, dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+    files.forEach(function(f){
+      var nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+      var lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+      lh.setUint16(10, dt, true); lh.setUint16(12, dd, true); lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true);
+      lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+      parts.push(lh.buffer, nm, f.data);
+      var ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+      ch.setUint16(12, dt, true); ch.setUint16(14, dd, true); ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true);
+      ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+      central.push(ch.buffer, nm);
+      off += 30 + nm.length + sz;
+    });
+    var cdSize = central.reduce(function(a, b){ return a + (b.byteLength != null ? b.byteLength : b.length); }, 0);
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+    return new Blob(parts.concat(central, [end.buffer]), { type: 'application/zip' });
+  }
+  function b64ToBlob(b64, type){ var bin = atob(String(b64).replace(/\s+/g, '')), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: type || 'image/jpeg' }); }
+  async function driveBlob(fileId){
+    var mcp = await getPhotoMcp(); if (!mcp) return null;
+    var res = await mcp.callTool(DRIVE, 'download_file_content', { fileId: fileId }, { cache: false });
+    var blocks = (res && res.content) || [];
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i] || {};
+      if (b.type === 'image' && b.data) return b64ToBlob(b.data, b.mimeType);
+      if (b.type === 'resource' && b.resource && b.resource.blob) return b64ToBlob(b.resource.blob, b.resource.mimeType);
+    }
+    var pl = res && res.payload;
+    if (pl && typeof pl === 'object') { var s = pl.content || pl.base64 || pl.data || pl.contentBase64; if (typeof s === 'string' && s.length > 100) return b64ToBlob(s, pl.mimeType); }
+    return null;
+  }
+  function wrapLines(ctx, text, maxW){
+    var out = [];
+    String(text).split(/\n+/).forEach(function(par){
+      var words = par.split(/\s+/).filter(Boolean), line = '';
+      words.forEach(function(w){ var t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; });
+      if (line) out.push(line);
+    });
+    return out.slice(0, 8);
+  }
+  async function stampNote(blob, caption){ // photo + note bar at the bottom, as JPEG
+    var L = await loadImg(blob);
+    try {
+      var im = L.im, w0 = im.naturalWidth || im.width, h0 = im.naturalHeight || im.height, sc = Math.min(1, 2400 / Math.max(w0, h0, 1));
+      var w = Math.round(w0 * sc), hh = Math.round(h0 * sc), fs = Math.max(16, Math.round(w / 38)), pad = Math.round(fs * 0.7);
+      var c = document.createElement('canvas'), ctx = c.getContext('2d');
+      ctx.font = '600 ' + fs + 'px Arial, Helvetica, sans-serif';
+      var lines = wrapLines(ctx, caption, w - pad * 2), bar = lines.length * Math.round(fs * 1.3) + pad * 2;
+      c.width = w; c.height = hh + bar;
+      ctx.drawImage(im, 0, 0, w, hh);
+      ctx.fillStyle = '#1F2A44'; ctx.fillRect(0, hh, w, bar);
+      ctx.fillStyle = '#FFFFFF'; ctx.font = '600 ' + fs + 'px Arial, Helvetica, sans-serif'; ctx.textBaseline = 'top';
+      lines.forEach(function(t, i){ ctx.fillText(t, pad, hh + pad + i * Math.round(fs * 1.3)); });
+      return await new Promise(function(res){ c.toBlob(function(b){ res(b); }, 'image/jpeg', 0.9); });
+    } finally { URL.revokeObjectURL(L.url); }
+  }
+  async function downloadPackagePhotos(p, btn, msgEl){
+    var list = (p.photos || []).slice().sort(function(a, b){ return String(a.room || '').localeCompare(String(b.room || '')) || String(a.at).localeCompare(String(b.at)); });
+    function say(t){ msgEl.textContent = t; }
+    if (!list.length) { say('No photos on this package yet.'); return; }
+    btn.disabled = true;
+    var files = [], notes = [], thumbsOnly = [], used = {}, enc = new TextEncoder();
+    try {
+      for (var i = 0; i < list.length; i++) {
+        var ph = list[i]; say('Getting photo ' + (i + 1) + ' of ' + list.length + '…');
+        var blob = await blobOf(ph), reduced = false;
+        if (!blob && ph.fileId) { try { blob = await driveBlob(ph.fileId); } catch(e){ blob = null; } }
+        if (!blob && ph.thumb) { blob = b64ToBlob(String(ph.thumb).split(',')[1], 'image/jpeg'); reduced = true; }
+        if (!blob) { notes.push(ph.name + ': could not get this photo'); continue; }
+        if (reduced) thumbsOnly.push(ph.name);
+        var where = ph.room != null ? ph.room : p.name, note = String(ph.note || '').trim();
+        var out = blob, ext = phExt(phType(blob));
+        if (note) { try { out = await stampNote(blob, where + ': ' + note); ext = 'jpg'; } catch(e){ out = blob; } }
+        var base = String(ph.name || ('Photo ' + (i + 1))).replace(/\.[A-Za-z0-9]+$/, '').replace(/[\\\/:*?"<>|]+/g, ' ').trim(), nm = base + '.' + ext, k = 2;
+        while (used[nm.toLowerCase()]) nm = base + ' (' + (k++) + ').' + ext;
+        used[nm.toLowerCase()] = 1;
+        files.push({ name: nm, data: new Uint8Array(await out.arrayBuffer()) });
+        notes.push(nm + ' | ' + where + (note ? ' | ' + note : ''));
+      }
+      if (!files.length) { say('Couldn’t get any of the photos. Open Estimate Guru in the Claude app where Google Drive is connected and try again.'); return; }
+      var cust = String(custTitle() || 'Estimate').replace(/[\\\/:*?"<>|]+/g, ' ').trim();
+      var txt = [cust + ' – ' + p.name + ' – photos for Housecall Pro', 'Downloaded ' + new Date().toLocaleString('en-US'), '', 'File | Room/area | Note'].concat(notes);
+      if (thumbsOnly.length) txt.push('', 'Small preview only (full size not reachable here): ' + thumbsOnly.join(', '));
+      files.push({ name: 'Photo notes.txt', data: enc.encode(txt.join('\r\n')) });
+      var zip = zipStore(files), fname = (cust + ' - ' + p.name + ' photos.zip').replace(/\s+/g, ' ');
+      var dl = null; try { if (window.claude && window.claude.use) dl = await window.claude.use('downloads'); } catch(e){ dl = null; }
+      if (dl) {
+        try { await dl.save({ filename: fname, data: zip }); }
+        catch(e){ var c = e && e.code; say(c === 'declined' ? 'Download cancelled' : c === 'rate_limited' ? 'One moment — try again' : 'Couldn’t save the file here'); return; }
+      } else {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(zip); a.download = fname; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      }
+      say('Saved ' + (files.length - 1) + ' photo' + (files.length > 2 ? 's' : '') + ' (' + fname + '). Unzip, then drag the photos into the Housecall Pro estimate or job.' + (thumbsOnly.length ? ' ' + thumbsOnly.length + ' came out small because the full-size file wasn’t reachable here.' : ''));
+    } finally { btn.disabled = false; }
+  }
   // ---- UI ----
   function phInRoom(ph, r){ return ph.rid && r.id ? ph.rid === r.id : ph.room === r.name; }
   function renamePhotos(p, r, oldName){ (p.photos || []).forEach(function(ph){ if (ph.room != null && (ph.rid && r.id ? ph.rid === r.id : ph.room === oldName)) { ph.room = r.name; if (r.id) ph.rid = r.id; } }); }
@@ -4258,6 +4369,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     // general photos for this package (exterior elevations, cabinet bank, …) — v60
     var phSec = photoRow(p, null);
     phSec.insertBefore(h('div', { class: 'ex-sec-t', text: 'Photos' }), phSec.firstChild);
+    var dlMsg = h('div', { class: 'ph-msg', 'aria-live': 'polite' });
+    var dlBtn = h('button', { type: 'button', class: 'ex-btn ph-dl', text: '⬇ Download photos for Housecall Pro' });
+    dlBtn.addEventListener('click', function(ev){ ev.stopPropagation(); downloadPackagePhotos(p, dlBtn, dlMsg); });
+    phSec.appendChild(h('div', { class: 'ph-dl-row' }, [dlBtn, dlMsg]));
     body.appendChild(phSec);
     // tier picker + results
     var res = h('div', { class: 'ex-results' });
