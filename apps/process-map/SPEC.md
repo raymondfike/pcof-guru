@@ -52,7 +52,7 @@ Ray (CEO: everything but ops), Stephen (COO: ops), Service center (Five9 / Servi
 22. **Review request** — Owner: Stephen. Artifacts: Review request template (MISSING).
 23. **Pay crew** — Owner: Stephen. Artifacts: Sub pay process (MISSING).
 24. **Job costing** — final material quantities entered; job cost in Housecall Pro. Owner: Stephen. Artifacts: Job costing steps (MISSING).
-25. **Warranty callbacks and touch-ups** — 12 months from the signed final walk-through. Owner: Stephen. Artifacts: Warranty terms (MISSING); Callback log (in Ops Guru).
+25. **Warranty callbacks and touch-ups** — Best 5 years, Better 3, Basic 2 from the signed final walk-through. Owner: Stephen. Artifacts: Warranty terms (in the HCP estimate templates and the Estimate Guru scope); Callback log (in Ops Guru).
 
 ## Metrics (seed), attached to steps
 
