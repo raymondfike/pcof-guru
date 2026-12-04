@@ -1,16 +1,17 @@
-# PCOF Guru
+# Paint Guru (suite)
 
-Source for the Guru suite that runs PAINT CORPS of Frisco. Each app is a single-page Claude artifact; this repo is the backup, the change history, and the starting point for the move to Lovable.
+Source for the Paint Guru suite that runs PAINT CORPS of Frisco (called "PCOF Guru" until Dec 4, 2026). Each app is a single-page Claude artifact; this repo is the backup, the change history, and the starting point for the move to Lovable.
 
-Start here for the big picture: **[PCOF Guru – Master Index](https://claude.ai/artifact/TbkyVnXtuSU45KSjHyUMZ4)** (where everything lives, what runs when, open items).
+Start here for the big picture: **[Paint Guru – Master Index](https://claude.ai/artifact/TbkyVnXtuSU45KSjHyUMZ4)** (where everything lives, what runs when, open items).
 
 ## What's in here
 
 | Path | What it is | Live app |
 | --- | --- | --- |
-| `apps/pcof-guru/index.html` | Umbrella app: Budget, Sales, Chief of Staff and Ops Guru tabs; Process Map in the Guru menu (source for the Ops tab in `apps/pcof-guru/src/`) | https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae |
-| `apps/paint-guru/index.html` | Paint Guru: coatings chat, field reference, estimator | https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E |
+| `apps/paint-guru/index.html` | **Paint Guru**, the umbrella app (was PCOF Guru): Budget, Sales, Chief of Staff and Ops Guru tabs; Estimate Guru and Process Map in the Guru menu (source for the Ops tab in `apps/paint-guru/src/`) | https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae |
+| `apps/estimate-guru/index.html` | **Estimate Guru** (was Paint Guru, renamed Dec 4, 2026): opens on the estimator; Ask Her (coatings chat) and Reference open as a side panel on that screen; Controls tab for pricing | https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E |
 | `apps/ops-guru/index.html` | Old standalone Ops Guru board (retired Dec 3, 2026; kept for history). Live page is now `apps/ops-guru/moved.html`, pointing to the Ops tab | https://claude.ai/artifact/UWBZ3XeWBPFwjjbqhEPv69 |
+| `docs/data-ownership.md` | Which app owns which fact: Housecall Pro vs the Gurus (decided Dec 4, 2026) | |
 | `scheduled-tasks/*.md` | Instructions for each scheduled task (the automation "code") | claude.ai scheduled tasks |
 | `patches/` | Changes written but not yet published to a live app | |
 
@@ -18,15 +19,20 @@ Start here for the big picture: **[PCOF Guru – Master Index](https://claude.ai
 
 App data (estimates, leads, actuals, jobs) lives in each artifact's database, not in this repo. Collections by app:
 
-- **PCOF Guru:** `cos_briefs`; `ops_jobs`; `sales_calls`, `sales_leads`, `sales_estimates`, `sales_settings`, `sales_sync_log`; `budget_actuals`, `budget_settings`, `budget_sync_log`; `shared_metrics`
-- **Paint Guru:** `estimates`, `sessions`, `notes`, `data/pricing/history`
-- **Ops Guru (retired):** `jobs` (3 jobs, copied to PCOF Guru `ops_jobs` Dec 3)
+- **Paint Guru (suite):** `cos_briefs`; `ops_jobs`; `sales_calls`, `sales_leads`, `sales_estimates`, `sales_settings`, `sales_sync_log`; `budget_actuals`, `budget_settings`, `budget_sync_log`; `shared_metrics`
+- **Estimate Guru:** `estimates`, `sessions`, `notes`, `data/pricing/history`
+- **Ops Guru (retired):** `jobs` (3 jobs, copied to `ops_jobs` Dec 3)
+- **Linking fields (Dec 3, 2026):** `ops_jobs.source.{hcpJob, salesEstimateId, leadId, hcpStatus, hcpTotal, hcpOwed, syncedFromHcp, pgEstimateId}`; `sales_estimates.opsJobId`. HCP-backfilled jobs use ids `hcp-<job number>`.
+
+## Housecall Pro and the Gurus
+
+One home per fact, nothing entered twice, the two always agree. HCP owns customers, leads, customer-facing estimates, jobs and **scheduling**, invoices and payments. The Gurus own pricing logic, follow-up, checklists, crews, materials and plan vs actual. Full table and rules: [`docs/data-ownership.md`](docs/data-ownership.md).
 
 ## Runtime capabilities declared
 
-- **Paint Guru:** `db` (rule: `data/pricing` read view, write admin), `downloads`, `mcp` (Claude browser, Google Calendar, Gmail, Google Drive), `sample` (images), `user`
+- **Estimate Guru:** `db` (rule: `data/pricing` read view, write admin), `downloads`, `mcp` (Claude browser, Google Calendar, Gmail, Google Drive), `sample` (images), `user`
 - **Ops Guru (retired):** `db`, `user`
-- **PCOF Guru:** `db`, `user`, `mcp` (Asana: `create_tasks`, `update_tasks`, `get_task`)
+- **Paint Guru (suite):** `db`, `user`, `mcp` (Asana: `create_tasks`, `update_tasks`, `get_task`)
 
 ## Guru session rules (decided Dec 2, 2026)
 
@@ -37,7 +43,7 @@ App data (estimates, leads, actuals, jobs) lives in each artifact's database, no
 
 ## Chief of Staff ("Clyde")
 
-Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2026) and shows in the PCOF Guru app's Chief of Staff tab (`cos_briefs`).
+Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2026) and shows in the Paint Guru app's Chief of Staff tab (`cos_briefs`).
 
 - Tasks live in Asana ("Frisco Operations", GID 1220937299370410). The calendar gets purple `TO-DO:` blocks that link each task; red 🚨 for hard deadlines. A block turns gray once every task in it is done in Asana; open tasks roll into today's blocks.
 - Event prep presets: one Asana task plus checklist for consults (day before), colors appointments (day before), material pickups (day before), job starts (3 days before) and final walk-throughs (day before).
@@ -56,7 +62,7 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
 Ray's list of new features and bug fixes (mirrors section 9 of the Master Index). Not started unless marked.
 
 1. Weather checker for exterior projects.
-2. Materials list connection from the quote (Paint Guru) into Ops Guru.
+2. Materials list connection from the quote (Estimate Guru) into Ops Guru.
 3. Drop-down button for the task assignee that includes Ray.
 
 ## Pending
@@ -66,4 +72,8 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 
 - Chief of Staff phase 2: Ops Guru is done (Dec 3). Next: the same sign-off link for the other Gurus.
 
-- `patches/paint-guru-save-sold-price.patch`: Paint Guru saves each Sold package's price, tier and package so Ops Guru can pick up job values. Written Dec 1, 2026; not yet published to the live app.
+- `patches/estimate-guru-save-sold-price.patch`: Estimate Guru saves each Sold package's price, tier and package so Ops Guru can pick up job values. Written Dec 1, 2026; not yet published to the live app.
+
+- Paint Guru → Ops Guru sync duplicate guard: written in `scheduled-tasks/paint-guru-to-ops-guru-sync.md` (skip an Estimate Guru estimate already linked to a job via `source.pgEstimateId`/`estimateId`). Not live: updating the scheduled task was blocked by the permission check; Ray to approve or paste it in.
+- Data-ownership build-out (see `docs/data-ownership.md`): nightly HCP sync tied to Ray's PC, read-only HCP dates in Ops Guru, "Send to Housecall Pro" in Estimate Guru, push final quantities/job cost to HCP.
+- Estimate Guru's public link is pinned to an old version and the artifact is public (its saved estimates hold customer details). Ray to set it private, or move the public link forward, from the Share menu.
