@@ -417,6 +417,9 @@
   .ex-saved-del svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2;}
   .ex-saved-msg{font-size:0.78rem; color:#ff8a95; font-weight:600;}
   .ex-hidden-ta{position:fixed; left:-9999px; top:0;}
+  .ex-hcp-text{white-space:pre-wrap; word-break:break-word; font-family:inherit; font-size:0.85rem; line-height:1.5; margin:6px 0 0; color:var(--text);}
+  .ex-excl-ta{width:100%; resize:vertical; min-height:60px;}
+  .ex-extras{display:flex; flex-direction:column; gap:8px;}
   .ex-hcp{margin-top:12px; padding:12px 14px; border:1px solid var(--sky); border-radius:var(--radius); background:var(--surface-2); display:flex; flex-direction:column; gap:10px;}
   .ex-hcp h4{margin:0; font-family:"Archivo", ui-sans-serif, system-ui, sans-serif;}
   .ex-hcp-sec{display:flex; flex-direction:column; gap:6px;}
@@ -739,7 +742,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 69 — published Dec 4, 2026 (renamed from Paint Guru; opens on the estimate)">v69</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 71 — published Dec 4, 2026 (Housecall Pro scope format; Send to Housecall Pro)">v71</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -3252,6 +3255,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
   }
   function commonExtras(p, withConsult){
     var L = laborOf(p);
+    var exTa = h('textarea', { class: 'ex-in ex-excl-ta', rows: '3', placeholder: 'One per line, e.g. Do not paint bathroom window sill', 'aria-label': 'Exclusions for ' + (p.name || 'this package') });
+    exTa.value = p.exclusions || '';
+    exTa.addEventListener('input', function(){ p.exclusions = exTa.value; dirty = true; scheduleSave(); renderSummary(); });
+    var exBox = details('Exclusions (on the scope)', [h('p', { class: 'ex-help', text: 'Shows under Exclusions in the Housecall Pro scope. Rooms or surfaces marked Out, and anything not listed, are added for you.' }), exTa], !!String(p.exclusions || '').trim());
+    return h('div', { class: 'ex-extras' }, [exBox, commonExtrasInner(p, withConsult, L)]);
+  }
+  function commonExtrasInner(p, withConsult, L){
     return details('Additional labor, partner price' + (withConsult ? ', color consult' : ''), [
       h('div', { class: 'ex-sec-t', text: 'Additional labor' }),
       h('p', { class: 'ex-help', text: 'Each line is hours at the $' + CFG.subRate + '/hr partner rate, or a $ labor cost; both are priced at this package’s GP. “On scope” shows the description to the customer (no price).' }),
@@ -4800,9 +4810,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     // view switch + scope
     var viewSeg = seg([['customer', 'Customer view'], ['internal', 'Internal (cost & GP)']], state, 'view', { compact: true, rerender: function(){} });
     s.appendChild(viewSeg);
-    var scopeText = state.view === 'internal' ? internalText(priced, T) : scopeTextFor(priced, T);
+    var tieredOpen = priced.some(function(p){ return PKG[p.type].tiers && !isSold(p); });
+    if (state.view !== 'internal' && tieredOpen) {
+      if (!state.scopeTier) state.scopeTier = 'picked';
+      s.appendChild(seg([['picked', 'Selected tiers'], ['basic', TIER_LABEL.basic], ['better', TIER_LABEL.better], ['best', TIER_LABEL.best]], state, 'scopeTier', { compact: true, rerender: function(){} }));
+    }
+    var scopeTier = tieredOpen ? (state.scopeTier || 'picked') : 'picked';
+    var scopeText = state.view === 'internal' ? internalText(priced, T) : hcpFullText(priced, scopeTier);
     var pre = h('div', { class: 'ex-scope' });
-    scopeText.split('\n').forEach(function(line){
+    if (state.view !== 'internal') {
+      pre.className = 'ex-scope ex-hcp-pre';
+      pre.appendChild(h('p', { class: 'ex-help', text: 'Ready to paste into a Housecall Pro line-item description' + (tieredOpen ? ' (' + (scopeTier === 'picked' ? 'selected tiers' : TIER_LABEL[scopeTier] + ' option') + ')' : '') + '. Prices stay on the Housecall Pro line; Housecall Pro adds the company message.' }));
+      pre.appendChild(h('pre', { class: 'ex-hcp-text', text: scopeText }));
+    } else scopeText.split('\n').forEach(function(line){
       if (/^## /.test(line)) pre.appendChild(h('h4', { text: line.slice(3) }));
       else if (/^# /.test(line)) pre.appendChild(h('h3', { text: line.slice(2) }));
       else if (/^  - /.test(line)) pre.appendChild(h('div', { class: 'ex-li ex-li2', text: '◦ ' + line.slice(4) }));
@@ -4812,7 +4832,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     s.appendChild(pre);
     var copyMsg = h('span', { class: 'ex-saved' });
     s.appendChild(h('div', { class: 'ex-actions' }, [
-      h('button', { type: 'button', class: 'ex-btn ex-primary', text: 'Copy ' + (state.view === 'internal' ? 'internal detail' : 'scope'), onclick: function(){ copy(scopeText.replace(/^#+ /gm, '').replace(/^- /gm, '• '), copyMsg); } }),
+      h('button', { type: 'button', class: 'ex-btn ex-primary', text: state.view === 'internal' ? 'Copy internal detail' : 'Copy scope for Housecall Pro', onclick: function(){ copy(state.view === 'internal' ? scopeText.replace(/^#+ /gm, '').replace(/^- /gm, '• ') : scopeText, copyMsg); } }),
       h('button', { type: 'button', class: 'ex-btn', text: 'Review with Estimate Guru', onclick: function(){ askGuru(priced, T); } }),
       h('button', { type: 'button', class: 'ex-btn', text: state.hcp && state.hcp.number ? 'In Housecall Pro: #' + state.hcp.number : 'Send to Housecall Pro', 'aria-expanded': String(!!(HS && HS.open)), onclick: function(){ hcpToggle(); } }),
       copyMsg
@@ -5026,6 +5046,240 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     }
     return L.join('\n');
   }
+  // ---------- Housecall Pro scope (Dec 4, 2026) ----------
+  // Ray's HCP templates (interior + exterior) merged with OW's scope: plain text with Unicode bold headings so it
+  // pastes into a Housecall Pro line-item description as-is. One block per package at one tier; the company footer
+  // (warranty, schedule, payment, insurance) goes once at the end of each option.
+  function uniBold(s, sans){
+    return Array.from(String(s)).map(function(ch){
+      var c = ch.charCodeAt(0);
+      if (c >= 65 && c <= 90) return String.fromCodePoint((sans ? 0x1D5D4 : 0x1D400) + c - 65);
+      if (c >= 97 && c <= 122) return String.fromCodePoint((sans ? 0x1D5EE : 0x1D41A) + c - 97);
+      if (c >= 48 && c <= 57) return String.fromCodePoint((sans ? 0x1D7EC : 0x1D7CE) + c - 48);
+      return ch;
+    }).join('');
+  }
+  var H1 = function(s){ return uniBold(s, true); }, H2 = function(s){ return uniBold(s, false); };
+  var HCP_RULE = new Array(91).join('╾');
+  var HCP_COLOR_NOTE = 'In the event that the selected finish involves a drastic color change and this was not determined at the time of the visit, additional costs may apply due to the increased materials required for optimal coverage. Any change is approved in writing by change order before work starts.';
+  var HCP_SEALANT = { basic: 'SW 950A Siliconized Acrylic Caulk', better: 'PowerHouse Siliconized Sealant', best: 'SherMax Urethanized Elastomeric Sealant' };
+  function prodName(key){ var x = CFG.products[key]; return x ? x.name.replace(/\(Semi\)/, '(Semi-Gloss)') : ''; }
+  function hcpFooter(){
+    var gc = state.customer && state.customer.type === 'gc', L = [];
+    L.push(HCP_RULE);
+    L.push(H1('OUR 5-YEAR WARRANTY:'));
+    L.push('We stand behind our work with a ' + H2('5-year warranty') + ' against paint failure. If any covered issues arise, we’ll provide the labor and materials to fix them at no cost to you.');
+    L.push('');
+    L.push(H2('What’s not covered:'));
+    L.push('- Damage from abuse, moisture, or shifting/settling');
+    L.push('- Cracks from expansion/contraction, even if prepped');
+    L.push('- Normal wear and tear or UV exposure damages');
+    L.push('- Any indirect or incidental damages');
+    L.push('');
+    L.push('This warranty is limited to correcting paint failure only and replaces all other warranties.');
+    L.push(HCP_RULE);
+    L.push(H1('SCHEDULE:'));
+    L.push('Tentative Start Date: TBD');
+    L.push('');
+    L.push('Start dates are subject to change due to weather, delays on other projects, or unforeseen issues.');
+    L.push('');
+    L.push('We schedule projects in one-week blocks, usually starting on Mondays, to keep things flexible.');
+    L.push('');
+    L.push('Thanks for your understanding!');
+    L.push(HCP_RULE);
+    L.push(H1('PAYMENT TERMS:'));
+    if (gc) {
+      L.push('Payment and retainage per the subcontract agreement. Changes or added scope are quoted in writing as a change order before work starts.');
+    } else {
+      L.push('To help secure your spot on our schedule and prevent ' + H2('last-minute cancellations') + ', we require a ' + H2('30% initial deposit') + '.');
+      L.push('');
+      L.push('The remaining balance is due upon project completion and after the final walkthrough has been performed.');
+      L.push('');
+      L.push('We accept cash, checks, ACH, MasterCard, Visa, and Discover.');
+      L.push('There is no upcharge for credit card payments.');
+    }
+    L.push(HCP_RULE);
+    L.push(H1('INSURANCE:'));
+    L.push('PAINT CORPS carries full liability, workman’s compensation, and auto insurance.');
+    L.push('');
+    L.push('Certificate of insurance available upon request.');
+    return L.join('\n');
+  }
+  function exclusionLines(p){ return String(p.exclusions || '').split('\n').map(function(x){ return x.replace(/^[-•\s]+/, '').trim(); }).filter(Boolean); }
+  function plural(nm, ct, one, many){ return ct + ' ' + (ct === 1 ? one : (many || one + 's')); }
+  function coatTxt(c){ return c ? ' (' + c + ' coat' + (c > 1 ? 's' : '') + ')' : ''; }
+  function hcpInterior(p, r, t){
+    var I = CFG.interior || {}, L = [], rooms = r.rooms || [];
+    var totals = { walls: 0, ceilings: 0, base: 0, crown: 0, doors: 0, frames: 0, windows: 0 };
+    var roomLines = rooms.map(function(rl){
+      var bits = [], surf = [];
+      if (rl.ceilings) { surf.push('ceilings'); bits.push('ceilings ' + fmtQty(rl.ceilings.qty, 'sq ft') + coatTxt(rl.ceilings.coats)); totals.ceilings += rl.ceilings.qty; }
+      if (rl.base || rl.crown || rl.windows) surf.push('trim');
+      if (rl.base) { bits.push('baseboards ' + fmtQty(rl.base.qty, 'LF') + coatTxt(rl.base.coats)); totals.base += rl.base.qty; }
+      if (rl.crown) { bits.push('crown ' + fmtQty(rl.crown.qty, 'LF') + coatTxt(rl.crown.coats)); totals.crown += rl.crown.qty; }
+      var dc = rl.doors ? Math.round(rl.doors.qty / (num1v(I.doorSqft) || 40)) : 0, fc = rl.frames ? Math.round(rl.frames.qty / (num1v(I.frameSqft) || 18)) : 0;
+      if (dc || fc) surf.push('doors');
+      if (dc) { bits.push(plural('', dc, 'door') + coatTxt(rl.doors.coats)); totals.doors += dc; }
+      if (fc) { bits.push(plural('', fc, 'door frame') + coatTxt(rl.frames.coats)); totals.frames += fc; }
+      if (rl.windows) { var wc = n(rl.windows.framed) + n(rl.windows.unframed); if (wc) { bits.push(plural('', wc, 'window') + coatTxt(rl.windows.coats)); totals.windows += wc; } }
+      if (rl.walls) { surf.push('walls'); bits.unshift('walls ' + fmtQty(rl.walls.qty, 'sq ft') + coatTxt(rl.walls.coats)); totals.walls += rl.walls.qty; }
+      return { name: rl.room, surf: surf, bits: bits };
+    }).filter(function(x){ return x.bits.length; });
+    var S = {}; (r.summary || []).forEach(function(sm){ S[sm.item] = sm; });
+    L.push(H2('Included areas to be prepped & painted:'));
+    roomLines.forEach(function(x){ L.push('- ' + x.name + ' – ' + x.surf.join(', ')); });
+    if (S.railings) L.push('- Railings – ' + fmtQty(S.railings.qty, 'sq ft') + coatTxt(S.railings.coats));
+    if (S.wainscoting) L.push('- Wainscoting – ' + fmtQty(S.wainscoting.qty, 'sq ft') + coatTxt(S.wainscoting.coats));
+    if (S['wallpaper removal']) L.push('- Wallpaper removal – ' + fmtQty(S['wallpaper removal'].qty, 'sq ft'));
+    if (S['limewash (Meoded)']) L.push('- Lime wash feature wall – ' + fmtQty(S['limewash (Meoded)'].qty, 'sq ft'));
+    if (rooms.length) L.push('- Furniture moved to the center of each room and covered; outlet covers, blinds and closet racks removed and reinstalled');
+    laborOf(p).forEach(function(x){ var d = String(x.desc || '').trim(); if (!x.internal && d && n(x.val)) L.push('- ' + cap(d)); });
+    L.push('');
+    L.push('- ' + HCP_COLOR_NOTE);
+    L.push('');
+    L.push(H2('Project Totals:'));
+    if (totals.walls) L.push('- Walls: ' + fmtQty(totals.walls, 'sq ft'));
+    if (totals.ceilings) L.push('- Ceilings: ' + fmtQty(totals.ceilings, 'sq ft'));
+    if (totals.base) L.push('- Baseboards: ' + fmtQty(totals.base, 'LF'));
+    if (totals.crown) L.push('- Crown molding: ' + fmtQty(totals.crown, 'LF'));
+    if (totals.doors) L.push('- Doors: ' + totals.doors);
+    if (totals.frames) L.push('- Door frames: ' + totals.frames);
+    if (totals.windows) L.push('- Windows: ' + totals.windows);
+    L.push('');
+    L.push(H2('Room Detail:'));
+    roomLines.forEach(function(x){ L.push('- ' + x.name + ': ' + x.bits.join(', ')); });
+    L.push('');
+    var off = (p.rooms || []).filter(function(x){ return x.off && x.name; }).map(function(x){ return x.name; });
+    var ex = exclusionLines(p);
+    L.push(H2('Exclusions:'));
+    ex.forEach(function(x){ L.push('- ' + x); });
+    if (off.length) L.push('- ' + listJoin(off) + ' will not be painted at this time');
+    L.push('- Any rooms or surfaces not specifically listed in the above scope of work');
+    L.push('');
+    var ip = p.prep || {}, hasTrim = totals.base || totals.crown || totals.doors || totals.frames || totals.windows;
+    L.push(H2('Surface Preparation:'));
+    L.push('- Protect flooring, furniture and fixtures with drop cloths, plastic and complete masking');
+    if (totals.walls || totals.ceilings) L.push('- Fill nail holes, dents and minor imperfections with lightweight spackle; texture as needed to blend');
+    if (ip.sanding && ip.sanding !== 'none') L.push('- Light sanding and/or deglossing of surfaces for proper adhesion');
+    if (hasTrim) L.push('- Caulk gaps at trim joints, door frames and window casings');
+    if ((p.drywall || []).some(function(d){ return d.kind !== 'texture' && n(d.count); })) L.push('- Drywall repairs taped, mudded, sanded' + (p.drySpot !== false ? ' and spot-primed' : '') + ' before paint');
+    else L.push('- Minor drywall repairs included in standard prep; extensive repairs will be noted in the scope');
+    if ((p.drywall || []).some(function(d){ return d.kind === 'texture' && n(d.sqft); })) L.push('- New texture matched as closely as possible to the surrounding wall');
+    L.push('- Spot-prime repaired areas and any bare wood or drywall');
+    L.push('');
+    L.push(H2('Painting Order by Surface Type:'));
+    var spray = p.method === 'spray';
+    if (totals.ceilings) L.push('- Ceilings – throughout all included rooms ' + (spray ? '(sprayed and back-rolled; requires full plastic protection of floors, windows and fixtures)' : '(requires full plastic protection of floors)'));
+    if (totals.base || totals.crown || totals.windows) L.push('- Trim – ' + listJoin([totals.base ? 'baseboards' : null, totals.windows ? 'window trim' : null, totals.crown ? 'crown molding' : null].filter(Boolean)));
+    if (totals.doors || totals.frames) L.push('- Doors & door frames');
+    if (totals.walls) L.push('- Walls – throughout all included rooms ' + (spray ? '(sprayed and back-rolled; FrogTape on all trim edges)' : '(requires FrogTape on all trim edges before painting)'));
+    L.push('- Everything reinstalled, then a room-by-room final walkthrough');
+    L.push('');
+    L.push(H2('Products to Be Used') + ' (Sherwin Williams unless noted otherwise):');
+    if (totals.ceilings) L.push('- Ceilings: ' + prodName('promar_ceil'));
+    if (hasTrim) L.push('- Trim & Doors: ' + prodName('int_trim'));
+    if (totals.walls) L.push('- Walls: ' + (prodName('int_' + t) || tierProduct(p, r, t)));
+    if (hasTrim) L.push('- Sealant: ' + HCP_SEALANT[t]);
+    L.push('- Primer ' + (S.primer ? ': ' + prodName('int_primer') : '(if applicable): Multi-Purpose Latex Primer or ProBlock Oil Stainblocker'));
+    return L;
+  }
+  function hcpExterior(p, r, t){
+    var X = CFG.exterior.surfaces, L = [], has = {}, items = [];
+    (p.surfaces || []).forEach(function(s){
+      if (s.off || !s.coats) return; var q = surfQty(s); if (!(q > 0)) return;
+      var d = X[s.key] || {}, k = kindOf(s.key); has[s.key] = true;
+      var label = { siding: 'Siding', fascia_soffit: 'Fascia, soffits & drip edge', trim: 'Trim', windows: 'Window trim', doors: 'Doors & door frames', shutters: 'Shutters', floor: 'Porch / deck floor', ceiling: 'Porch ceilings', columns: 'Columns', railings: 'Railings', corbels: 'Corbels', extra_siding: 'Additional siding', pergola: 'Awning / pergola', roof: 'Roof coating' }[s.key] || d.label || s.key;
+      items.push({ key: s.key, label: label, qty: k === 'count' ? q + (q === 1 ? '' : '') : fmtQty(q, k === 'linear' ? 'LF' : 'sq ft'), coats: s.coats, count: k === 'count' });
+    });
+    L.push(H2('Included areas to be prepped & painted:'));
+    items.forEach(function(it){ L.push('- ' + it.label + ' – ' + (it.count ? it.qty : it.qty) + coatTxt(it.coats)); });
+    if (r.doors && r.doors.items.length) r.doors.items.forEach(function(di){ L.push('- ' + di.label + (di.qty > 1 ? 's (' + di.qty + ')' : '') + ' – ' + (di.frame ? 'door & frame' : 'door only') + (di.sides === 2 ? ', both faces' : '') + (di.finish === 'stain' ? ', gel stain + clear coats' : '')); });
+    if (r.fence) L.push('- Fence – ' + r.fence.length + ' LF × ' + r.fence.height + ' ft, ' + (r.fence.sides === 2 ? 'both sides' : 'one side') + coatTxt(r.fence.coats));
+    if (p.masonry) L.push('- Masonry sealer (Loxon Conditioner) on porous masonry');
+    laborOf(p).forEach(function(x){ var d = String(x.desc || '').trim(); if (!x.internal && d && n(x.val)) L.push('- ' + cap(d)); });
+    L.push('');
+    L.push('- ' + HCP_COLOR_NOTE);
+    L.push('');
+    var std = [['roof', 'Roof'], ['windows', 'Window frames'], ['concrete', 'Concrete surfaces'], ['floor', 'Decks'], ['railings', 'Railings'], ['fence', 'Fencing']]
+      .filter(function(x){ return !(x[0] === 'fence' ? r.fence : has[x[0]]); }).map(function(x){ return x[1]; });
+    var offS = (p.surfaces || []).filter(function(s){ return s.off; }).map(function(s){ return (X[s.key] || {}).label || s.key; });
+    L.push(H2('Exclusions:'));
+    exclusionLines(p).forEach(function(x){ L.push('- ' + x); });
+    if (offS.length) L.push('- ' + listJoin(offS) + ' will not be painted at this time');
+    if (std.length) L.push('- ' + std.map(function(x, i){ return i ? x.toLowerCase() : x; }).reduce(function(a, x, i, arr){ return a + (i === 0 ? '' : i === arr.length - 1 ? (arr.length > 2 ? ', or ' : ' or ') : ', ') + x; }, ''));
+    L.push('- Any areas not specifically listed in the above scope of work');
+    L.push('');
+    var prep = p.prep || {};
+    L.push(H2('Surface Preparation:'));
+    if (prep.pressure_wash && prep.pressure_wash !== 'none') L.push('- Pressure wash all paintable surfaces (never the roof or straight at windows and doors) and let dry before painting');
+    if (prep.surface_cleaning && prep.surface_cleaning !== 'none') L.push('- Clean walks and drive areas');
+    if (prep.wood_rot && prep.wood_rot !== 'none') L.push('- Rotted wood repaired or replaced and primed before painting');
+    if (prep.stucco_repair && prep.stucco_repair !== 'none') L.push('- Stucco cracks and damage repaired and primed before painting');
+    L.push('- All work areas will be properly masked, protected, and prepped including all necessary caulking, scraping, sanding, and priming prior to painting to ensure safety, cleanliness, and a professional finish');
+    if (has.siding || has.extra_siding) L.push('- Mulch and rock trenched back at the wall line; windows, fixtures and landscaping masked');
+    L.push('');
+    L.push(H2('Painting Order by Surface Type:'));
+    if (has.fascia_soffit) L.push('- Soffits & Fascia – sprayed first for clean, consistent coverage');
+    if (has.siding || has.extra_siding) L.push('- Siding – sprayed and backrolled for optimal adhesion and uniform finish');
+    if (has.trim || has.windows || has.columns || has.shutters || has.corbels) L.push('- Trim – painted by hand for precise lines and detailing');
+    if (has.ceiling) L.push('- Porch ceilings');
+    if (has.railings) L.push('- Railings – direct-to-metal coating');
+    if (has.doors || (r.doors && r.doors.items.length)) L.push('- Doors – sanded smooth and spray-finished for a professional, factory-like appearance');
+    if (has.floor) L.push('- Porch / deck floor – coated last so it can cure');
+    if (has.roof) L.push('- Roof coating – applied per the manufacturer’s system');
+    if (r.fence) L.push('- Fence – ' + (r.fence.wash ? 'pressure washed and dried, then ' : '') + 'stained for full, even coverage');
+    L.push('- Applied only within the product temperature range and out of rain for 24 hours; final walkthrough with you at completion');
+    L.push('');
+    var dKey = ((X.doors || {}).products || {})[t];
+    L.push(H2('Products to Be Used') + ' (Sherwin Williams unless noted otherwise):');
+    if (has.siding || has.extra_siding || has.trim || has.fascia_soffit || has.windows) L.push('- Siding & trim: ' + (prodName('ext_' + t) || tierProduct(p, r, t)));
+    if (has.doors || (r.doors && r.doors.items.length)) L.push('- Doors: ' + (dKey ? prodName(dKey) : prodName('emerald_ure')));
+    var seen = {};
+    (r.lines || []).forEach(function(l){ if (l.product && l.product !== 'tier paint' && !/by tier/.test(l.product) && !seen[l.product]) { seen[l.product] = 1; L.push('- ' + l.item + ': ' + l.product); } });
+    L.push('- Sealant: ' + HCP_SEALANT[t]);
+    L.push('- Primer/Sealer: ' + (p.masonry ? prodName('loxon_cond') : 'Loxon Masonry Conditioner/Primer or Peel Bond Primer (if applicable)'));
+    return L;
+  }
+  function hcpGeneric(p, r, t){
+    var L = [];
+    L.push(H2('Included in this project:'));
+    scopeLines(p, r).forEach(function(x){ L.push('- ' + x); });
+    L.push('');
+    var ex = exclusionLines(p);
+    L.push(H2('Exclusions:'));
+    ex.forEach(function(x){ L.push('- ' + x); });
+    L.push('- Any areas not specifically listed in the above scope of work');
+    L.push('');
+    var how = howWeDoIt(p, r);
+    if (how.length) { L.push(H2('How We Do It:')); how.forEach(function(b){ L.push('- ' + b); }); L.push(''); }
+    var tp = PKG[p.type].tiers ? tierProduct(p, r, t) : '';
+    if (tp) { L.push(H2('Products to Be Used') + ' (Sherwin Williams unless noted otherwise):'); L.push('- ' + tp); if (p.type === 'cabinets') L.push('- Primer: INSL-X STIX bonding primer'); }
+    return L;
+  }
+  function hcpTierOf(p, t){ return !PKG[p.type].tiers ? 'best' : (t === 'picked' || isSold(p)) ? p.tier : t; }
+  function hcpScope(p, t, multi){
+    var c = lastCalc[p.id], r = c.result, tt = hcpTierOf(p, t);
+    var body = p.type === 'interior' ? hcpInterior(p, r, tt) : p.type === 'exterior' ? hcpExterior(p, r, tt) : hcpGeneric(p, r, tt);
+    var L = [H1('SCOPE OF WORK' + (multi ? ' – ' + String(p.name || PKG[p.type].label).toUpperCase() : ''))].concat(body);
+    L.push('');
+    L.push(H2('Products will be confirmed by crew once color selections are finalized.'));
+    L.push('');
+    L.push('Customer Color Selections Added Here:');
+    L.push('');
+    return L.join('\n');
+  }
+  function hcpOptionName(priced, k){
+    var tl = k === 'picked' ? '' : TIER_LABEL[k] + ' ';
+    if (priced.length === 1) {
+      var p = priced[0], r = lastCalc[p.id].result, t = hcpTierOf(p, k), main = (tierProduct(p, r, t) || '').replace(/ \(.*\)$/, '');
+      var second = p.type === 'interior' ? 'Emerald Urethane' : p.type === 'exterior' ? HCP_SEALANT[t].replace(/ Urethanized Elastomeric| Siliconized Sealant| Siliconized Acrylic Caulk|SW /g, '') : '';
+      return (k === 'picked' && PKG[p.type].tiers ? TIER_LABEL[p.tier] + ' ' : tl) + PKG[p.type].label + ' Package' + (main ? ' - ' + main + (second ? ' & ' + second : '') : '');
+    }
+    return k === 'picked' ? 'Proposal' : TIER_LABEL[k] + ' Package';
+  }
+  function hcpFullText(priced, t){ var multi = priced.length > 1; return priced.map(function(p){ return hcpScope(p, t, multi); }).join('\n') + hcpFooter(); }
+  function num1v(x){ var v = Number(x); return isFinite(v) ? v : 0; }
+
   function scopeLines(p, r){
     var out = [];
     if (p.type === 'exterior') {
@@ -5153,13 +5407,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       var items = priced.map(function(p){
         var c = lastCalc[p.id], r = c.result, tiered = PKG[p.type].tiers, t = k === 'picked' || isSold(p) ? p.tier : k;
         var x = tiered ? (c.prices[t] || c.prices.best) : c.prices.best;
-        var desc = ['SCOPE OF WORK'].concat(scopeLines(p, r).map(function(l){ return '- ' + l; }));
-        var how = howWeDoIt(p, r); if (how.length) desc = desc.concat(['', 'How we do it:'], how.map(function(b){ return '- ' + b; }));
-        return { name: p.name + (tiered ? ' – ' + TIER_LABEL[t] + ' (' + tierProduct(p, r, t) + ')' : ''), description: desc.join('\n'), quantity: 1, unit_price: hcpCents(x.price) };
+        return { name: p.name + (tiered ? ' – ' + TIER_LABEL[t] + ' (' + tierProduct(p, r, t) + ')' : ''), description: hcpScope(p, k, priced.length > 1), quantity: 1, unit_price: hcpCents(x.price) };
       });
+      if (items.length) items[items.length - 1].description += hcpFooter();
       var sum = items.reduce(function(a, it){ return a + it.unit_price; }, 0);
       var off = (pct > 0 || amt > 0) ? Math.round(sum - Math.max(0, sum * (1 - pct) - hcpCents(amt))) : 0;
-      return { name: k === 'picked' ? 'Proposal' : TIER_LABEL[k], items: items, sum: sum, off: off, reason: reason };
+      return { name: hcpOptionName(priced, k), items: items, sum: sum, off: off, reason: reason };
     });
   }
   async function hcpMcp(){ try { return window.claude && window.claude.use ? await window.claude.use('mcp') : null; } catch(e){ return null; } }
