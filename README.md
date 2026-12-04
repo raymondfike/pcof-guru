@@ -12,6 +12,7 @@ Start here for the big picture: **[Paint Guru – Master Index](https://claude.a
 | `apps/estimate-guru/index.html` | **Estimate Guru** (was Paint Guru, renamed Dec 4, 2026): opens on the estimator; Ask Her (coatings chat) and Reference open as a side panel on that screen; Controls tab for pricing | https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E |
 | `apps/ops-guru/index.html` | Old standalone Ops Guru board (retired Dec 3, 2026; kept for history). Live page is now `apps/ops-guru/moved.html`, pointing to the Ops tab | https://claude.ai/artifact/UWBZ3XeWBPFwjjbqhEPv69 |
 | `docs/data-ownership.md` | Which app owns which fact: Housecall Pro vs the Gurus (decided Dec 4, 2026) | |
+| `scheduled-tasks/hcp-nightly-sync.md` | HCP nightly sync, 8:52 PM, runs on Ray's PC (task trig_018JfdU6g9d6ybXkNyLCiKqB); reads HCP only, updates Ops Guru and Sales Guru copies, logs exceptions to `hcp_sync_log` | |
 | `scheduled-tasks/*.md` | Instructions for each scheduled task (the automation "code") | claude.ai scheduled tasks |
 | `patches/` | Changes written but not yet published to a live app | |
 
@@ -26,7 +27,7 @@ App data (estimates, leads, actuals, jobs) lives in each artifact's database, no
 
 ## Housecall Pro and the Gurus
 
-One home per fact, nothing entered twice, the two always agree. HCP owns customers, leads, customer-facing estimates, jobs and **scheduling**, invoices and payments. The Gurus own pricing logic, follow-up, checklists, crews, materials and plan vs actual. Full table and rules: [`docs/data-ownership.md`](docs/data-ownership.md).
+One home per fact, nothing entered twice, the two always agree. HCP owns customers, leads, customer-facing estimates, jobs and **scheduling**, invoices and payments. The Gurus own pricing logic, follow-up, checklists, crews, materials and plan vs actual. Deleting something in a Guru never touches HCP, and HCP cancellations never delete Guru records. Guru-to-HCP writes are manual buttons only (desktop app on Ray's PC). Full table and rules: [`docs/data-ownership.md`](docs/data-ownership.md).
 
 ## Runtime capabilities declared
 
@@ -75,5 +76,5 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 - `patches/estimate-guru-save-sold-price.patch`: Estimate Guru saves each Sold package's price, tier and package so Ops Guru can pick up job values. Written Dec 1, 2026; not yet published to the live app.
 
 - Paint Guru → Ops Guru sync duplicate guard: written in `scheduled-tasks/paint-guru-to-ops-guru-sync.md` (skip an Estimate Guru estimate already linked to a job via `source.pgEstimateId`/`estimateId`). Not live: updating the scheduled task was blocked by the permission check; Ray to approve or paste it in.
-- Data-ownership build-out (see `docs/data-ownership.md`): nightly HCP sync tied to Ray's PC, read-only HCP dates in Ops Guru, "Send to Housecall Pro" in Estimate Guru, push final quantities/job cost to HCP.
+- Data-ownership build-out (see `docs/data-ownership.md`): nightly HCP sync and read-only HCP fields in Ops Guru are live (Dec 4). Still to build: manual "Send to Housecall Pro" in Estimate Guru and "Send job cost to Housecall Pro" in Ops Guru; Morning Run should read `hcp_sync_log` exceptions (task edit pending approval).
 - Estimate Guru's public link is pinned to an old version and the artifact is public (its saved estimates hold customer details). Ray to set it private, or move the public link forward, from the Share menu.

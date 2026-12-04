@@ -32,15 +32,17 @@ HCP owns everything the customer touches and everything involving money. The Gur
 
 ## Decisions
 
+- **Deletes never cross over** (Dec 4, 2026). Deleting a customer, estimate, job or anything else in a Guru deletes it in that Guru only; nothing in HCP is touched. The other way, a job canceled or removed in HCP never deletes a Guru record: the nightly sync flags it as an exception and the Guru keeps its history.
+- **Guru to HCP writes are manual buttons only** (Dec 4, 2026). No automatic push. Each button shows exactly what will be sent and asks for a yes. It writes once, saves the HCP id back on the Guru record, and then turns into "Open in Housecall Pro". The buttons work only when the app is open in the Claude desktop app on Ray's PC, which is where the HCP connection lives; elsewhere they show as unavailable. Planned buttons: "Send to Housecall Pro" on an Estimate Guru estimate, and "Send job cost to Housecall Pro" in Ops Guru closeout.
+
 - **Scheduling lives in HCP** (Dec 4, 2026). Ops Guru's start and end dates become read-only, filled from HCP.
 - **Estimates:** Estimate Guru prices the job and sends the customer-facing estimate to HCP once Ray fully switches to it. Until then, estimates built in HCP are read in. Mismatches between Estimate Guru and HCP estimates are expected during testing.
 
 ## Constraints and to-do
 
 - The HCP connection is a local MCP server on Ray's Windows PC (through the Claude desktop app). Any scheduled sync that reads HCP must be tied to that computer, and runs only while it's on. Later fixes: a hosted HCP connector, or HCP webhooks into the app after the Lovable move.
+- Built Dec 4, 2026: the HCP nightly sync (`scheduled-tasks/hcp-nightly-sync.md`, 8:52 PM, read-only toward HCP, exceptions in `hcp_sync_log`), and read-only HCP fields in Ops Guru for linked jobs (address, phone, value, dates, with an "Open in Housecall Pro" link).
 - To build:
-  - a nightly HCP sync (new sold jobs, dates, balances, completion, exceptions list);
-  - read-only HCP fields in Ops Guru;
   - Estimate Guru: "Send to Housecall Pro";
   - Ops Guru: push final quantities and job cost to HCP.
 - Backfill done Dec 3, 2026: all 21 real HCP jobs are in Ops Guru (`hcp-<n>` ids, or the existing `pg-` ids for 4 jobs) and linked to Sales Guru.

@@ -203,6 +203,17 @@
       ${S.showClosed && cl.length ? `<div class="board">${cl.map(card).join("")}</div>` : ""}`;
   }
 
+  // Housecall Pro owns customer, dates and value for linked jobs (data ownership, Dec 4, 2026): read-only here, refreshed by the nightly HCP sync.
+  const hcpOf = j => (j.source && j.source.hcpJob) ? j.source : null;
+  const HRO = j => hcpOf(j) ? ' readonly title="From Housecall Pro. Change it there; the nightly sync brings it here."' : "";
+  function hcpNote(j) {
+    const h = hcpOf(j); if (!h) return "";
+    const st = h.hcpStatus ? esc(h.hcpStatus) : "";
+    const owed = h.hcpOwed || h.hcpOwed === 0 ? ` · balance due ${money(h.hcpOwed)}` : "";
+    const when = h.syncedFromHcp ? ` · synced ${esc(String(h.syncedFromHcp).slice(0, 10))}` : "";
+    const open = /^https:\/\//.test(j.hcpUrl || "") ? ` <a href="${esc(j.hcpUrl)}" target="_blank" rel="noopener">Open in Housecall Pro</a>` : "";
+    return `<p class="f wide" style="margin:0;font-size:13px">Housecall Pro job #${esc(String(h.hcpJob))}${st ? ` · ${st}` : ""}${owed}${when}.${open} Customer, dates and value come from Housecall Pro.</p>`;
+  }
   function fld(j, f, label, type, extra) { return `<label class="f">${label}<input data-f="${f}" type="${type || "text"}" value="${esc(j[f])}" ${extra || ""}></label>`; }
   function link(j, f, label) { const v = j[f] || ""; return `<label class="f">${label}<input data-f="${f}" type="url" placeholder="https://" value="${esc(v)}">${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Open</a>` : ""}</label>`; }
   function detail() {
@@ -220,16 +231,17 @@
     <p class="now">Now at <b>${esc(NAME[st])}</b> · ${done(j)} of ${ALL.length} sign-offs done${e ? ` · warranty ends ${esc(e.toLocaleDateString("en-US"))}` : ""}</p>`}
     <fieldset style="border:0;padding:0;margin:0;min-width:0" ${ro}>
     <div class="fgrid">
-      <label class="f wide">Address<input data-f="address" value="${esc(j.address)}"></label>
-      ${fld(j, "phone", "Customer phone", "tel")}
+      ${hcpNote(j)}
+      <label class="f wide">Address<input data-f="address" value="${esc(j.address)}"${HRO(j)}></label>
+      ${fld(j, "phone", "Customer phone", "tel", HRO(j))}
       <label class="f">Work type<select data-f="type"><option value="painting"${j.type !== "decom" ? " selected" : ""}>Painting</option><option value="decom"${j.type === "decom" ? " selected" : ""}>Store decommission (Move Guru)</option></select></label>
-      ${fld(j, "value", "Job value ($)", "number", 'min="0" step="1"')}
-      ${fld(j, "days", "Job length (days)", "number", 'min="0" step="0.5"')}
-      ${fld(j, "start", "Start date", "date")}
-      ${fld(j, "end", "Finish date", "date")}
+      ${fld(j, "value", "Job value ($)", "number", 'min="0" step="1"' + HRO(j))}
+      ${fld(j, "days", "Job length (days)", "number", 'min="0" step="0.5"' + HRO(j))}
+      ${fld(j, "start", "Start date", "date", HRO(j))}
+      ${fld(j, "end", "Finish date", "date", HRO(j))}
       ${fld(j, "crewLead", "Crew lead")}
       ${fld(j, "pm", "Project manager")}
-      ${link(j, "hcpUrl", "Housecall Pro job link")}
+      ${hcpOf(j) ? "" : link(j, "hcpUrl", "Housecall Pro job link")}
       ${link(j, "asanaUrl", "Asana task link")}
       <label class="f wide">Scope of work and coating systems<textarea data-f="scope">${esc(j.scope)}</textarea></label>
     </div>
