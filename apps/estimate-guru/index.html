@@ -742,7 +742,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 72 — published Dec 4, 2026 (warranty by tier; sealant by tier)">v72</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 73 — published Dec 4, 2026 (primer shown in the scope room detail)">v73</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -5123,29 +5123,36 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
   }
   function exclusionLines(p){ return String(p.exclusions || '').split('\n').map(function(x){ return x.replace(/^[-•\s]+/, '').trim(); }).filter(Boolean); }
   function plural(nm, ct, one, many){ return ct + ' ' + (ct === 1 ? one : (many || one + 's')); }
-  function coatTxt(c){ return c ? ' (' + c + ' coat' + (c > 1 ? 's' : '') + ')' : ''; }
+  // coats text; shows primer when the package has it, e.g. "(1 primer + 2 coats)" or "(spot primer + 2 coats)" (Ray, Dec 4 2026)
+  function coatTxt(c, pc, spot){
+    if (!c) return '';
+    var fin = c + ' coat' + (c > 1 ? 's' : '');
+    if (!n(pc)) return ' (' + fin + ')';
+    return ' (' + (spot ? 'spot primer' : n(pc) + ' primer') + ' + ' + fin + ')';
+  }
   function hcpInterior(p, r, t){
     var I = CFG.interior || {}, L = [], rooms = r.rooms || [];
+    var spotPct = ((r.summary || []).filter(function(sm){ return sm.item === 'primer'; })[0] || {}).spot_pct;
     var totals = { walls: 0, ceilings: 0, base: 0, crown: 0, doors: 0, frames: 0, windows: 0 };
     var roomLines = rooms.map(function(rl){
       var bits = [], surf = [];
-      if (rl.ceilings) { surf.push('ceilings'); bits.push('ceilings ' + fmtQty(rl.ceilings.qty, 'sq ft') + coatTxt(rl.ceilings.coats)); totals.ceilings += rl.ceilings.qty; }
+      if (rl.ceilings) { surf.push('ceilings'); bits.push('ceilings ' + fmtQty(rl.ceilings.qty, 'sq ft') + coatTxt(rl.ceilings.coats, rl.ceilings_primer, spotPct)); totals.ceilings += rl.ceilings.qty; }
       if (rl.base || rl.crown || rl.windows) surf.push('trim');
-      if (rl.base) { bits.push('baseboards ' + fmtQty(rl.base.qty, 'LF') + coatTxt(rl.base.coats)); totals.base += rl.base.qty; }
-      if (rl.crown) { bits.push('crown ' + fmtQty(rl.crown.qty, 'LF') + coatTxt(rl.crown.coats)); totals.crown += rl.crown.qty; }
+      if (rl.base) { bits.push('baseboards ' + fmtQty(rl.base.qty, 'LF') + coatTxt(rl.base.coats, rl.base_primer)); totals.base += rl.base.qty; }
+      if (rl.crown) { bits.push('crown ' + fmtQty(rl.crown.qty, 'LF') + coatTxt(rl.crown.coats, rl.crown_primer)); totals.crown += rl.crown.qty; }
       var dc = rl.doors ? Math.round(rl.doors.qty / (num1v(I.doorSqft) || 40)) : 0, fc = rl.frames ? Math.round(rl.frames.qty / (num1v(I.frameSqft) || 18)) : 0;
       if (dc || fc) surf.push('doors');
-      if (dc) { bits.push(plural('', dc, 'door') + coatTxt(rl.doors.coats)); totals.doors += dc; }
-      if (fc) { bits.push(plural('', fc, 'door frame') + coatTxt(rl.frames.coats)); totals.frames += fc; }
-      if (rl.windows) { var wc = n(rl.windows.framed) + n(rl.windows.unframed); if (wc) { bits.push(plural('', wc, 'window') + coatTxt(rl.windows.coats)); totals.windows += wc; } }
-      if (rl.walls) { surf.push('walls'); bits.unshift('walls ' + fmtQty(rl.walls.qty, 'sq ft') + coatTxt(rl.walls.coats)); totals.walls += rl.walls.qty; }
+      if (dc) { bits.push(plural('', dc, 'door') + coatTxt(rl.doors.coats, rl.doors_primer)); totals.doors += dc; }
+      if (fc) { bits.push(plural('', fc, 'door frame') + coatTxt(rl.frames.coats, rl.frames_primer)); totals.frames += fc; }
+      if (rl.windows) { var wc = n(rl.windows.framed) + n(rl.windows.unframed); if (wc) { bits.push(plural('', wc, 'window') + coatTxt(rl.windows.coats, rl.windows_primer)); totals.windows += wc; } }
+      if (rl.walls) { surf.push('walls'); bits.unshift('walls ' + fmtQty(rl.walls.qty, 'sq ft') + coatTxt(rl.walls.coats, rl.walls_primer, spotPct)); totals.walls += rl.walls.qty; }
       return { name: rl.room, surf: surf, bits: bits };
     }).filter(function(x){ return x.bits.length; });
     var S = {}; (r.summary || []).forEach(function(sm){ S[sm.item] = sm; });
     L.push(H2('Included areas to be prepped & painted:'));
     roomLines.forEach(function(x){ L.push('- ' + x.name + ' – ' + x.surf.join(', ')); });
-    if (S.railings) L.push('- Railings – ' + fmtQty(S.railings.qty, 'sq ft') + coatTxt(S.railings.coats));
-    if (S.wainscoting) L.push('- Wainscoting – ' + fmtQty(S.wainscoting.qty, 'sq ft') + coatTxt(S.wainscoting.coats));
+    if (S.railings) L.push('- Railings – ' + fmtQty(S.railings.qty, 'sq ft') + coatTxt(S.railings.coats, S.railings.primer_coats));
+    if (S.wainscoting) L.push('- Wainscoting – ' + fmtQty(S.wainscoting.qty, 'sq ft') + coatTxt(S.wainscoting.coats, S.wainscoting.primer_coats));
     if (S['wallpaper removal']) L.push('- Wallpaper removal – ' + fmtQty(S['wallpaper removal'].qty, 'sq ft'));
     if (S['limewash (Meoded)']) L.push('- Lime wash feature wall – ' + fmtQty(S['limewash (Meoded)'].qty, 'sq ft'));
     if (rooms.length) L.push('- Furniture moved to the center of each room and covered; outlet covers, blinds and closet racks removed and reinstalled');
@@ -5205,11 +5212,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       if (s.off || !s.coats) return; var q = surfQty(s); if (!(q > 0)) return;
       var d = X[s.key] || {}, k = kindOf(s.key); has[s.key] = true;
       var label = { siding: 'Siding', fascia_soffit: 'Fascia, soffits & drip edge', trim: 'Trim', windows: 'Window trim', doors: 'Doors & door frames', shutters: 'Shutters', floor: 'Porch / deck floor', ceiling: 'Porch ceilings', columns: 'Columns', railings: 'Railings', corbels: 'Corbels', extra_siding: 'Additional siding', pergola: 'Awning / pergola', roof: 'Roof coating' }[s.key] || d.label || s.key;
-      items.push({ key: s.key, label: label, qty: k === 'count' ? q + (q === 1 ? '' : '') : fmtQty(q, k === 'linear' ? 'LF' : 'sq ft'), coats: s.coats, count: k === 'count' });
+      items.push({ key: s.key, label: label, qty: k === 'count' ? q + (q === 1 ? '' : '') : fmtQty(q, k === 'linear' ? 'LF' : 'sq ft'), coats: s.coats, primer: n(s.primer), count: k === 'count' });
     });
     L.push(H2('Included areas to be prepped & painted:'));
-    items.forEach(function(it){ L.push('- ' + it.label + ' – ' + (it.count ? it.qty : it.qty) + coatTxt(it.coats)); });
-    if (r.doors && r.doors.items.length) r.doors.items.forEach(function(di){ L.push('- ' + di.label + (di.qty > 1 ? 's (' + di.qty + ')' : '') + ' – ' + (di.frame ? 'door & frame' : 'door only') + (di.sides === 2 ? ', both faces' : '') + (di.finish === 'stain' ? ', gel stain + clear coats' : '')); });
+    items.forEach(function(it){ L.push('- ' + it.label + ' – ' + it.qty + coatTxt(it.coats, it.primer)); });
+    if (r.doors && r.doors.items.length) r.doors.items.forEach(function(di){ L.push('- ' + di.label + (di.qty > 1 ? 's (' + di.qty + ')' : '') + ' – ' + (di.frame ? 'door & frame' : 'door only') + (di.sides === 2 ? ', both faces' : '') + (di.finish === 'stain' ? ', gel stain + clear coats' : coatTxt(di.coats, di.primer_coats))); });
     if (r.fence) L.push('- Fence – ' + r.fence.length + ' LF × ' + r.fence.height + ' ft, ' + (r.fence.sides === 2 ? 'both sides' : 'one side') + coatTxt(r.fence.coats));
     if (p.masonry) L.push('- Masonry sealer (Loxon Conditioner) on porous masonry');
     laborOf(p).forEach(function(x){ var d = String(x.desc || '').trim(); if (!x.internal && d && n(x.val)) L.push('- ' + cap(d)); });
