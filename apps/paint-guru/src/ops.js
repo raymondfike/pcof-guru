@@ -25,7 +25,7 @@
   const NAME = Object.fromEntries([...COLS.map(c => [c.k, c.n]), ["closed", "Closed"], ["decom", "Move Guru"]]);
   const AS = { server: "Asana", project: "1220937299370410", section: "1220937553244147", stephen: "1217244805420253", board: "https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae" };
 
-  const S = { root: null, unsub: null, subscribed: false, jobs: new Map(), loaded: false, openId: null, showClosed: false, readOnly: false, mcp: null, mcpAsked: false, keyH: null };
+  const S = { root: null, unsub: null, unsubP: null, partners: [], subscribed: false, jobs: new Map(), loaded: false, openId: null, showClosed: false, readOnly: false, mcp: null, mcpAsked: false, keyH: null };
   const aState = {}, aBusy = {}, writing = {}, dirty = {};
 
   const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
@@ -75,6 +75,13 @@
       S.loaded = true; render();
       if (S.openId) { const a = document.activeElement, dr = drawer(); if (!(a && dr && dr.contains(a) && a.matches("input,textarea,select"))) detail(); }
     }, e => { console.warn("Ops Guru data error", e); S.loaded = true; render(); toast("Couldn't load jobs. Reload to try again.", true); });
+    // Trusted Industry Partners (Dec 11, 2026): names for the crew-offer box and a paperwork warning.
+    const cp = PCOF.collection("ops_partners");
+    if (cp) S.unsubP = cp.onSnapshot(snap => {
+      const T = window.PCOF_TIP;
+      S.partners = snap.docs.map(d => { const p = Object.assign(clone(d.data()), { id: d.id }); return { id: p.id, name: p.name || "", company: p.company || "", status: p.status, ok: T ? T.complete(p) : true, miss: T ? T.missing(p) : [] }; });
+      if (S.openId) { const a = document.activeElement, dr = drawer(); if (!(a && dr && dr.contains(a) && a.matches("input,textarea,select"))) detail(); }
+    }, () => {});
     if (!S.mcpAsked) {
       S.mcpAsked = true;
       Promise.resolve(window.claude && window.claude.use ? window.claude.use("mcp") : null).then(m => { S.mcp = m || null; if (S.openId) { detail(); aRefresh(S.jobs.get(S.openId)); } }).catch(() => {});
@@ -117,7 +124,7 @@
     const c = e && e.code;
     if (c === "needs_reauth") return "Reconnect Asana in claude.ai Settings → Connectors.";
     if (c === "server_not_connected") return "Add the Asana connector in claude.ai Settings → Connectors.";
-    if (c === "not_in_manifest" || c === "approval_required") return "PCOF Guru needs your OK to use Asana. Try again and choose Allow.";
+    if (c === "not_in_manifest" || c === "approval_required") return "Paint Guru needs your OK to use Asana. Try again and choose Allow.";
     if (c === "blocked_by_policy") return "Your organization blocks this Asana action.";
     if (c === "tool_error") return "Asana refused that: " + String(e.message || "unknown reason").slice(0, 160);
     return "Couldn't reach Asana. Try again in a moment.";
@@ -191,6 +198,7 @@
         <div class="mod-title"><span class="chip-code">PCOF-05</span><h1>Ops Guru</h1></div>
         <div class="mod-meta"><span class="plan-pill">Sold job to warranty</span>${S.readOnly ? "" : '<button class="btn" type="button" data-act="new">New job</button>'}</div>
       </header>
+      <nav class="tip-tabs" aria-label="Ops Guru"><a href="#ops" aria-current="page" class="on">Job board</a><a href="#ops-partners">Trusted Industry Partners</a></nav>
       <section class="kpis" aria-label="Jobs at a glance">
         ${kpi("Active jobs", active, "Colors through closeout")}
         ${kpi("Starting in 7 days", soon, "Not yet on site", soon > 0)}
@@ -251,8 +259,9 @@
     ${S.mcp ? '<p class="now" style="margin-top:8px">Send a step to Asana to put it on the morning TO-DO blocks. Signing it off here closes the Asana task.</p>' : ""}</section>`}
     <section><h3>Crew offers<small>a decline usually goes to the next crew</small></h3>
       ${offers.length ? '<div class="orow r-off rh"><span>Crew</span><span>Pay ($)</span><span>Sent</span><span>Status</span><span></span></div>' : ""}
-      ${offers.map((o, i) => `<div class="orow r-off"><input data-l="offers" data-i="${i}" data-k="crew" value="${esc(o.crew)}" placeholder="Crew" aria-label="Crew"><input data-l="offers" data-i="${i}" data-k="pay" type="number" min="0" value="${esc(o.pay)}" placeholder="Pay" aria-label="Pay"><input data-l="offers" data-i="${i}" data-k="sent" type="date" value="${esc(o.sent)}" aria-label="Sent"><select data-l="offers" data-i="${i}" data-k="status" aria-label="Status">${["offered", "accepted", "declined"].map(s => `<option${o.status === s ? " selected" : ""}>${s}</option>`).join("")}</select><button class="btn btn-icon" type="button" data-del="offers" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
-      <div class="acts"><button class="btn btn-quiet" type="button" data-add="offers">Add crew offer</button><button class="btn btn-quiet" type="button" data-copy="offer">Copy offer for Discord</button></div>
+      ${offers.map((o, i) => `<div class="orow r-off"><input data-l="offers" data-i="${i}" data-k="crew" value="${esc(o.crew)}" placeholder="Crew" aria-label="Crew" list="ops-tip-list"><input data-l="offers" data-i="${i}" data-k="pay" type="number" min="0" value="${esc(o.pay)}" placeholder="Pay" aria-label="Pay"><input data-l="offers" data-i="${i}" data-k="sent" type="date" value="${esc(o.sent)}" aria-label="Sent"><select data-l="offers" data-i="${i}" data-k="status" aria-label="Status">${["offered", "accepted", "declined"].map(s => `<option${o.status === s ? " selected" : ""}>${s}</option>`).join("")}</select><button class="btn btn-icon" type="button" data-del="offers" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
+      ${tipWarn(offers)}<datalist id="ops-tip-list">${S.partners.filter(p => p.status !== "paused").map(p => `<option value="${esc(p.name)}">${esc([p.company, p.ok ? "paperwork complete" : "paperwork missing"].filter(Boolean).join(" · "))}</option>`).join("")}</datalist>
+      <div class="acts"><button class="btn btn-quiet" type="button" data-add="offers">Add crew offer</button><a class="btn btn-quiet" href="#ops-partners">Trusted Industry Partners</a><button class="btn btn-quiet" type="button" data-copy="offer">Copy offer for Discord</button></div>
     </section>
     <section><h3>Materials<small>final quantities feed job costing</small></h3>
       ${mats.length ? '<div class="orow r-mat rh"><span>Product</span><span>Unit</span><span>Ordered</span><span>Final used</span><span>$ / unit (cost)</span><span></span></div>' : ""}
@@ -281,6 +290,15 @@
     </section>
     <section><button class="btn btn-quiet danger" type="button" id="ops-del">Delete job</button></section>
     </fieldset>`;
+  }
+  function tipWarn(offers) {
+    const lc = v => String(v || "").trim().toLowerCase();
+    const bad = offers.filter(o => o.status !== "declined" && o.crew).map(o => S.partners.find(p => lc(p.name) === lc(o.crew))).filter(p => p && !p.ok);
+    const unknown = offers.filter(o => o.status !== "declined" && o.crew && !S.partners.some(p => lc(p.name) === lc(o.crew))).map(o => o.crew);
+    const L = [];
+    bad.forEach(p => L.push(`<b>${esc(p.name)}</b> is missing paperwork (${esc(p.miss.map(k => ({ agreement: "agreement", w9: "W-9", coi: "COI", background: "background check" })[k] || k).join(", "))}).`));
+    if (unknown.length && S.partners.length) L.push(`${esc(unknown.join(", "))} ${unknown.length > 1 ? "aren't" : "isn't"} a Trusted Industry Partner yet.`);
+    return L.length ? `<p class="now" style="color:var(--bad)">${L.join(" ")} <a href="#ops-partners">Open partner profiles</a></p>` : "";
   }
   function msg(j, kind) {
     const o = (j.offers || []).slice(-1)[0] || {};
@@ -454,7 +472,8 @@
     update() { subscribe(); render(); },
     unmount() {
       if (S.unsub) { try { S.unsub(); } catch (e) {} }
-      S.unsub = null; S.subscribed = false; S.openId = null; S.root = null;
+      if (S.unsubP) { try { S.unsubP(); } catch (e) {} }
+      S.unsub = null; S.unsubP = null; S.subscribed = false; S.openId = null; S.root = null;
       if (S.keyH) document.removeEventListener("keydown", S.keyH);
       removeChrome();
     }

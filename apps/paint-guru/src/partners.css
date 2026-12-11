@@ -1,0 +1,34 @@
+/* ---- Ops Guru · Trusted Industry Partners ---- */
+.tip-tabs{display:flex;gap:4px;margin:4px 0 14px;border-bottom:1px solid var(--line)}
+.tip-tabs a{padding:8px 12px;font:600 14px/1 var(--body);color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tip-tabs a.on{color:var(--ink);border-color:var(--accent)}
+.tip-tabs a:hover{color:var(--ink)}
+.tip .tip-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin:16px 0 10px}
+.tip .tip-bar label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.tip .tip-bar select{font-size:15px;min-width:240px}
+.tip .tip-bar .muted{font-size:13px;padding-bottom:8px}
+.tip .tip-table tbody tr{cursor:pointer}
+.tip .tip-table tbody tr:hover td{background:var(--sunk)}
+.tip .tip-table tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tip .tip-table .sub{display:block;font-size:12px;color:var(--muted)}
+.tip .tip-table .prods{max-width:340px}
+.tip .tip-table .tag{display:inline-block;font-size:11px;padding:3px 7px;margin:2px 4px 2px 0;border-radius:10px;background:var(--sunk);border:1px solid var(--line);white-space:nowrap}
+.tip .tip-table .lk a{margin-right:10px;font-size:13px;font-weight:600}
+.tip .foot{margin-top:12px;font-size:13px}
+.tip .muted,.tip-d .muted{color:var(--muted)}
+.tip .pill-info,.tip-d .pill-info{background:var(--accent-soft);color:var(--accent)}
+.tip-d .tip-prods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}
+.tip-d .tip-doc{display:grid;grid-template-columns:1.1fr 1.5fr 1.2fr;gap:8px 10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+.tip-d .tip-doc.bad{border-color:var(--bad);background:var(--bad-bg)}
+.tip-d .tip-doc b{font:600 14px/1.25 var(--body)}
+.tip-d .tip-doc select,.tip-d .tip-doc input{font-size:14px;width:100%;min-width:0}
+.tip-d .tip-doc .dt{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);white-space:nowrap}
+.tip-d .tip-doc .dt input{flex:1}
+.tip-d .tip-doc .lk em.ok{color:var(--good)}
+.tip-d .tip-prods .chk.on span{text-decoration:none;color:var(--ink);font-weight:600}
+.tip-d .f input[inputmode]{font-size:15px}
+.tip-d .tip-doc .lk{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.tip-d .tip-doc .lk em{color:var(--bad);font-style:normal;font-weight:600}
+.tip-d .tip-doc .lk a{font-weight:600}
+.tip-d .now .pill{margin-right:6px}
+@media (max-width:720px){.tip-d .tip-prods{grid-template-columns:1fr}.tip-d .tip-doc{grid-template-columns:1fr 1fr}.tip-d .tip-doc b{grid-column:1/-1}.tip-d .tip-doc .dt{grid-column:1/-1}.tip .tip-bar select{min-width:0;width:100%}.tip .tip-bar label.f{flex:1 1 100%}}

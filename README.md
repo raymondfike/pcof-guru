@@ -20,7 +20,7 @@ Start here for the big picture: **[Paint Guru – Master Index](https://claude.a
 
 App data (estimates, leads, actuals, jobs) lives in each artifact's database, not in this repo. Collections by app:
 
-- **Paint Guru (suite):** `cos_briefs`; `ops_jobs`; `sales_calls`, `sales_leads`, `sales_estimates`, `sales_settings`, `sales_sync_log`; `budget_actuals`, `budget_settings`, `budget_sync_log`; `shared_metrics`
+- **Paint Guru (suite):** `cos_briefs`; `ops_jobs`; `ops_partners` (Trusted Industry Partners, Dec 11, 2026); `sales_calls`, `sales_leads`, `sales_estimates`, `sales_settings`, `sales_sync_log`; `budget_actuals`, `budget_settings`, `budget_sync_log`; `shared_metrics`
 - **Estimate Guru:** `estimates`, `sessions`, `notes`, `data/pricing/history`
 - **Ops Guru (retired):** `jobs` (3 jobs, copied to `ops_jobs` Dec 3)
 - **Linking fields (Dec 3, 2026):** `ops_jobs.source.{hcpJob, salesEstimateId, leadId, hcpStatus, hcpTotal, hcpOwed, syncedFromHcp, pgEstimateId}`; `sales_estimates.opsJobId`. HCP-backfilled jobs use ids `hcp-<job number>`.
@@ -33,7 +33,7 @@ One home per fact, nothing entered twice, the two always agree. HCP owns custome
 
 - **Estimate Guru:** `db` (rule: `data/pricing` read view, write admin), `downloads`, `mcp` (Claude browser, Google Calendar, Gmail, Google Drive), `sample` (images), `user`
 - **Ops Guru (retired):** `db`, `user`
-- **Paint Guru (suite):** `db`, `user`, `mcp` (Asana: `create_tasks`, `update_tasks`, `get_task`)
+- **Paint Guru (suite):** `db`, `user`, `mcp` (Asana: `create_tasks`, `update_tasks`, `get_task`; Housecall Pro local: `list_job_line_items`, `bulk_update_job_line_items`; Google Drive: `create_file` for partner paperwork folders)
 
 ## Guru session rules (decided Dec 2, 2026)
 
@@ -51,6 +51,17 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
 - Hand-offs: assign the Asana task to Stephen. It stays on Ray's blocks tagged "→ Stephen" and leads the daily "Stephen Brief" doc, which Ray reviews and sends.
 - Ops Guru sign-offs: "+ Asana" or "→ Stephen" on a step creates its Asana task (This Week, linked in `job.asana[stepId]`). Ticking the step in Ops Guru closes that task; unticking reopens it.
 - Email: never sends. VSB staff are tagged and listed first; Rainy Day mail is labelled and archived.
+
+## Ops Guru · Trusted Industry Partners (Dec 11, 2026)
+
+Subcontractor crew profiles at `#ops-partners` (tab beside the job board; source `apps/paint-guru/src/partners.js` and `partners.css`).
+
+- Profile: contact, crew size, status (Onboarding / Active / Paused), products they can produce (the Estimate Guru packages plus fence/deck stain, drywall, wallpaper), paperwork (Sub agreement, W-9, COI with expiration, background check: Missing / Requested / Received, needs review / On file), notes, Gmail label.
+- Ready to schedule = Active and every document On file (COI not expired). The future schedule only offers a job to partners who can produce its product.
+- Paperwork files: Google Drive "Trusted Industry Partners" (folder `1ElEprGRkzWF5JKUJfCGbnbrrWRQ5PZRW`), one subfolder per partner. New partners get a folder automatically.
+- Asana: "Create paperwork checklist" makes `<name>: partner paperwork` in Frisco Operations (This Week) with a subtask per missing document. Setting a document On file closes its subtask.
+- Job board: crew offers suggest partner names and warn when an offered partner is missing paperwork; each profile lists the jobs it was offered.
+- Seeded from the Sub Paperwork Tracker sheet (6 subs). The Morning Run still reads the sheet; switching it to `ops_partners` is the next step.
 
 ## Working rules
 
