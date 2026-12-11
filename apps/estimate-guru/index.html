@@ -326,6 +326,14 @@
   .ex-sec-t{font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.07em; color:var(--red); margin-top:4px;}
   .ex-list{display:flex; flex-direction:column; gap:8px;}
   .ex-row-card{border:1px solid var(--border); border-radius:10px; padding:10px; background:var(--bg-2); display:flex; flex-direction:column; gap:8px;}
+  .ex-cab-merge{border:1px dashed var(--border); border-radius:10px; padding:10px 12px; margin:4px 0 12px; display:flex; flex-direction:column; gap:8px; align-items:flex-start;}
+  .ex-cab-merge .armed, .ex-cab-room .ex-x.armed{color:#e57373; border-color:#e57373;}
+  .ex-cab-room .ex-x.armed{width:auto; padding:0 8px; font-size:12px;}
+  .ex-cab-group{background:transparent; border-style:dashed;}
+  .ex-cab-sum{all:unset; cursor:pointer; font-size:13px; color:var(--text-muted); padding:2px 0;}
+  .ex-cab-sum:focus-visible{outline:2px solid var(--accent, #6aa0ff); border-radius:4px;}
+  .ex-cab-in{display:flex; flex-direction:column; gap:8px;}
+  .ex-cab-in[hidden]{display:none;}
   .ex-row-head{display:flex; align-items:center; gap:6px;}
   .ex-row-head strong{flex:1; color:var(--white); font-size:0.9rem;}
   .ex-room-name{flex:1; min-height:38px; font-weight:700;}
@@ -765,7 +773,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 77 — published Dec 11, 2026 (price bar: Internal / Customer / Hidden)">v77</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 78 — published Dec 11, 2026 (cabinet packages hold rooms; combine old one-room packages)">v78</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -3056,7 +3064,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     var base = { id: nid(), type: type, name: PKG[type].short || PKG[type].label, tier: 'better', open: true, consult: false, partner: '', addHours: '' };
     if (type === 'exterior') return Object.assign(base, { surfaces: [ { key: 'siding', mode: 'sides', sides: EXT_SIDES.map(function(s){ return { n: s, a: '', b: '' }; }), total: '', coats: 2, type: 'moderate' }, { key: 'fascia_soffit', mode: 'total', total: '', sides: [], coats: 2, type: 'smooth' }, { key: 'trim', mode: 'total', total: '', sides: [], coats: 1, type: 'moderate' } ], masonry: false, prep: { pressure_wash: 'medium', crack_fill: 'light', scraping: 'none', hard_to_reach: 'none', surface_cleaning: 'none', stucco_repair: 'none', wood_rot: 'none', drywall_repair: 'none' }, primer: '', fence: newFence(), doors: [] });
     if (type === 'interior') return Object.assign(base, { rooms: [], types: { walls: 'textured', ceilings: 'textured', base: 'standard', doors: 'standard', frames: 'standard', crown: 'standard', windows: 'standard' }, defaults: { walls: 2, ceilings: 1, base: 1, doors: 1, frames: 1, crown: 0, windows: 1 }, defaultsPr: {}, extras: { railLen: '', railHt: '3', railCoats: 2, railPrimer: 0, wainSqft: '', wainCoats: 1, wainPrimer: 0, wainType: 'standard', wallpaper: '', wallpaperCoats: 2, wallpaperPrimer: 0, wallpaperType: 'texture', shutters: '', limewash: '', skimSmooth: '', skimTextured: '', scuff: '' }, prep: { staircase: 'none', caulking: 'light', sanding: 'none', wood_repair: 'none', hard_to_reach: 'none' }, drywall: [], primer: '' });
-    if (type === 'cabinets') return Object.assign(base, { counts: { doors_small: 0, doors_medium: 0, doors_large: 0, drawers_small: 0, drawers_medium: 0, glass_doors: 0, shelves: 0, fill_handle_holes: 0, new_hardware: 0 } });
+    if (type === 'cabinets') return Object.assign(base, { rooms: [] });   // Dec 11 2026: cabinet packages hold rooms, like interior
     if (type === 'popcorn') return Object.assign(base, { rooms: [], total: '', finishCoats: 2, primer: true, texture: 'knockdown', asbestos: false, painted: false, cleaning: false });
     if (type === 'epoxy') return Object.assign(base, { tier: 'best', w: '', l: '', total: '', system: 'flake', crack: 'none', moveOut: 'none', moveBack: true, stem: false, demo: 'none' });
     if (type === 'limewash') return Object.assign(base, { tier: 'best', consult: false, primer: false, mode: 'walls', walls: [{ n: 'Wall 1', a: '', b: '' }], total: '', baseCoats: CFG.limewash.baseCoats, washCoats: CFG.limewash.washCoats, access: 'none', weeks: 1, skim: 'none', skimSqft: '', pre1978: false });
@@ -3121,9 +3129,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       if (n(x.skimSmooth) || n(x.skimTextured) || n(x.scuff)) inp.skim_sanding = { skim_smooth_sqft: n(x.skimSmooth), skim_textured_sqft: n(x.skimTextured), scuff_sqft: n(x.scuff) };
       return inp;
     }
-    if (p.type === 'cabinets') { var o = Object.assign({}, common); Object.keys(p.counts).forEach(function(k){ o[k] = n(p.counts[k]); }); o.box_interiors = !!p.boxInteriors;
-      o.finish = p.cabFinish === 'stain' ? 'stain' : 'paint'; o.color = String(p.cabColor || '').trim(); o.group_name = String(p.cabGroupName || '').trim();
-      o.groups = (p.cabGroups || []).filter(function(g){ return g && !g.off; }).map(function(g){ var cn = {}; Object.keys(g.counts || {}).forEach(function(k){ cn[k] = n(g.counts[k]); }); return { name: String(g.name || '').trim(), color: String(g.color || '').trim(), finish: g.finish === 'stain' ? 'stain' : 'paint', counts: cn }; });
+    if (p.type === 'cabinets') { var o = Object.assign({}, common), F = cabFlat(p), g0 = F.groups[0] || { counts: {} };
+      CAB_PIECES.forEach(function(k){ o[k] = n(g0.counts[k]); }); o.box_interiors = !!p.boxInteriors;
+      o.finish = g0.finish === 'stain' ? 'stain' : 'paint'; o.color = String(g0.color || '').trim(); o.group_name = String(g0.name || '').trim();
+      o.groups = F.groups.slice(1); o.fill_handle_holes = F.fill; o.new_hardware = F.hw;
       return o; }
     if (p.type === 'popcorn') return { rooms: p.rooms.filter(function(r){ return !r.off; }).map(function(r){ return { name: r.name, length: n(r.l), width: n(r.w) }; }), sqft: n(p.total), finish_coats: p.finishCoats, primer: p.primer, finish_texture: p.texture, asbestos: p.asbestos, previously_painted: p.painted, cleaning: p.cleaning, partner_price: n(p.partner), labor_items: laborItems(p), apply_minimum: !p.noMin };
     if (p.type === 'epoxy') return { sqft: n(p.total) || n(p.w) * n(p.l), system: p.system, crack_fill: p.crack, move_out: p.moveOut, move_back: p.moveBack, stem_walls: p.stem, floor_demo: p.demo, partner_price: n(p.partner), labor_items: laborItems(p), apply_minimum: !p.noMin };
@@ -3742,38 +3751,191 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     return [h('div', { class: 'ex-grid2' }, [h('label', { class: 'ex-field' }, [h('span', { class: 'ex-fl', text: 'Group' }), nm]), h('label', { class: 'ex-field' }, [h('span', { class: 'ex-fl', text: 'Color' }), col])]),
       seg([['paint', 'Painted'], ['stain', 'Stained']], obj, finKey, { label: 'Finish', compact: true })];
   }
+  // ---------- Dec 11 2026: cabinet packages hold rooms (like interior) ----------
+  // Room: { id, name, counts{pieces + fill_handle_holes + new_hardware}, groupName, color, finish, groups[{id,name,color,finish,counts,off}], off }
+  // Older packages (one room each: p.counts / p.cabColor / p.cabGroups) open as room 1, named after the package; nothing is deleted.
+  var CAB_PIECES = ['doors_small', 'doors_medium', 'doors_large', 'drawers_small', 'drawers_medium', 'glass_doors', 'shelves'];
+  var CAB_ROOMS = ['Kitchen', 'Bathroom', 'Primary bath', 'Laundry', 'Butler’s pantry', 'Closet', 'Bar', 'Office'];
+  function cabRoomsOf(p){
+    if (Array.isArray(p.rooms)) return p.rooms;
+    var gname = String(p.cabGroupName || '').trim(), pname = String(p.name || '').trim();
+    var name = pname && pname.toLowerCase() !== 'cabinets' ? pname : (gname || 'Cabinets');
+    var r = { id: nid(), name: name, counts: Object.assign({}, p.counts || {}), groupName: gname && gname !== name ? gname : '', color: p.cabColor || '', finish: p.cabFinish === 'stain' ? 'stain' : 'paint',
+      groups: JSON.parse(JSON.stringify(Array.isArray(p.cabGroups) ? p.cabGroups : [])) };
+    (p.photos || []).forEach(function(ph){ if (ph.room == null) { ph.room = r.name; ph.rid = r.id; } });   // the package's photos were that room's photos
+    p.rooms = [r];
+    return p.rooms;
+  }
+  function cabCounts(src){ var o = {}; CAB_PIECES.forEach(function(k){ o[k] = n((src || {})[k]); }); return o; }
+  function cabFlat(p){   // every in-scope color group across rooms, in order, plus hardware totals
+    var out = { groups: [], fill: 0, hw: 0 };
+    cabRoomsOf(p).forEach(function(r){
+      if (!r || r.off) return;
+      var rn = String(r.name || '').trim() || 'Cabinets', subs = (r.groups || []).filter(function(g){ return g && !g.off; });
+      var gn = String(r.groupName || '').trim();
+      out.groups.push({ name: gn ? rn + ' – ' + gn : rn, color: String(r.color || '').trim(), finish: r.finish === 'stain' ? 'stain' : 'paint', counts: cabCounts(r.counts) });
+      subs.forEach(function(g, i){ out.groups.push({ name: rn + ' – ' + (String(g.name || '').trim() || 'Group ' + (i + 2)), color: String(g.color || '').trim(), finish: g.finish === 'stain' ? 'stain' : 'paint', counts: cabCounts(g.counts) }); });
+      out.fill += n((r.counts || {}).fill_handle_holes); out.hw += n((r.counts || {}).new_hardware);
+    });
+    return out;
+  }
+  function cabPieceTotal(r){ var t = 0; CAB_PIECES.forEach(function(k){ t += n((r.counts || {})[k]); }); (r.groups || []).forEach(function(g){ CAB_PIECES.forEach(function(k){ t += n((g.counts || {})[k]); }); }); return t; }
+  // other in-scope cabinet packages that could become rooms here
+  function cabOthers(p){ return state.packages.filter(function(q){ return q !== p && q.type === 'cabinets' && !q.off && !q.mergedInto; }); }
+  function cabSnapshot(why){   // a local copy of the whole estimate before a big change, kept on this device (last 5)
+    try {
+      var key = 'eg.backup', L = JSON.parse(localStorage.getItem(key) || '[]');
+      L.unshift({ at: new Date().toISOString(), why: why, id: state.id || null, title: custTitle(), body: JSON.parse(JSON.stringify(state)) });
+      while (L.length > 5 || JSON.stringify(L).length > 3500000) L.pop();
+      localStorage.setItem(key, JSON.stringify(L));
+      return true;
+    } catch(e){ return false; }
+  }
+  // move other cabinet packages in as rooms: rooms copied, photos MOVED (same photo ids, so files waiting on the device still upload),
+  // the old packages kept and set to Out with a pointer back — Undo puts everything back
+  function cabCombine(p){
+    var others = cabOthers(p); if (!others.length) return 0;
+    cabSnapshot('Combine cabinet packages into ' + (p.name || 'Cabinets'));
+    var rooms = cabRoomsOf(p);
+    if (rooms.length === 1 && String(p.name || '').trim() === String(rooms[0].name || '').trim()) { p.nameBefore = p.name; p.name = 'Cabinets'; }   // the package is no longer one room
+    others.forEach(function(q){
+      var map = {};
+      cabRoomsOf(q).forEach(function(r){
+        var cp = JSON.parse(JSON.stringify(r)); cp.id = nid(); cp.fromPkg = q.id; cp.fromRoom = r.id; cp.closed = true;
+        map[r.id] = cp; rooms.push(cp);
+      });
+      var first = cabRoomsOf(q)[0];
+      (q.photos || []).forEach(function(ph){
+        var to = map[ph.rid] || (first && map[first.id]);
+        if (to) { ph.rid = to.id; ph.room = to.name; }
+        if (!p.photos) p.photos = [];
+        p.photos.push(ph);
+        phQueue.forEach(function(j){ if (j.ph === ph) j.p = p; });
+      });
+      q.photosMoved = (q.photos || []).map(function(ph){ return ph.id; });
+      q.photos = [];
+      q.mergedInto = p.id; q.off = true; q.open = false;
+    });
+    return others.length;
+  }
+  function cabUndo(p){
+    cabSnapshot('Undo combine in ' + (p.name || 'Cabinets'));
+    var rooms = cabRoomsOf(p), back = rooms.filter(function(r){ return r.fromPkg; });
+    back.forEach(function(r){
+      var q = state.packages.filter(function(x){ return x.id === r.fromPkg; })[0]; if (!q) return;   // that package was deleted: the room stays here
+      var orig = cabRoomsOf(q).filter(function(x){ return x.id === r.fromRoom; })[0];
+      if (orig) { var keepId = orig.id; Object.keys(orig).forEach(function(k){ delete orig[k]; }); Object.assign(orig, JSON.parse(JSON.stringify(r))); orig.id = keepId; delete orig.fromPkg; delete orig.fromRoom; }
+      p.photos = (p.photos || []).filter(function(ph){
+        if (ph.rid !== r.id) return true;
+        ph.rid = r.fromRoom; ph.room = r.name; if (!q.photos) q.photos = []; q.photos.push(ph);
+        phQueue.forEach(function(j){ if (j.ph === ph) j.p = q; });
+        return false;
+      });
+      rooms.splice(rooms.indexOf(r), 1);
+      q.off = false; delete q.mergedInto; delete q.photosMoved;
+    });
+    if (p.nameBefore && !rooms.some(function(r){ return r.fromPkg; })) { if (p.name === 'Cabinets') p.name = p.nameBefore; delete p.nameBefore; }
+    return back.length;
+  }
   function editCabinets(p, outer){
     var body = h('div', { class: 'ex-cab-root' });
     outer.appendChild(body);
     renderCabinets(p, body);
   }
   function renderCabinets(p, body){
-    var c = p.counts;
-    if (!Array.isArray(p.cabGroups)) p.cabGroups = [];
-    var multi = p.cabGroups.length > 0;
-    body.appendChild(h('div', { class: 'ex-sec-t', text: multi ? 'Group 1 — count the pieces' : 'Count the pieces' }));
-    var head1 = cabGroupHead(p, 'cabGroupName', 'cabColor', 'cabFinish', multi ? 'e.g. Perimeter' : 'e.g. Kitchen');
-    head1.forEach(function(x){ body.appendChild(x); });
-    body.appendChild(cabPieceSteps(c));
-    var gl = h('div', { class: 'ex-list' });
-    function drawGroups(){
-      gl.innerHTML = '';
-      p.cabGroups.forEach(function(g, i){
-        if (!g.counts) g.counts = {};
-        var card = h('div', { class: 'ex-row-card' + (g.off ? ' ex-off' : '') });
-        card.appendChild(h('div', { class: 'ex-row-head' }, [h('strong', { text: 'Group ' + (i + 2) }), scopePill(g, function(off){ card.classList.toggle('ex-off', off); }, 'Group ' + (i + 2)),
-          h('button', { type: 'button', class: 'ex-x', text: '×', 'aria-label': 'Remove group ' + (i + 2), onclick: function(){ p.cabGroups.splice(i, 1); changed(); rebuild(); } })]));
-        cabGroupHead(g, 'name', 'color', 'finish', 'e.g. Island').forEach(function(x){ card.appendChild(x); });
-        card.appendChild(cabPieceSteps(g.counts));
-        gl.appendChild(card);
+    var rooms = cabRoomsOf(p);
+    function rebuild(){ body.innerHTML = ''; renderCabinets(p, body); refreshStrips(); }
+    // combine / undo (whole page redraws: other packages change too)
+    var others = cabOthers(p), merged = rooms.filter(function(r){ return r.fromPkg; }).length;
+    if (others.length > 1 || (others.length && rooms.length)) {
+      var nPh = others.reduce(function(a, q){ return a + (q.photos || []).length; }, 0);
+      var cb = h('button', { type: 'button', class: 'ex-btn', text: 'Combine ' + others.length + ' cabinet package' + (others.length > 1 ? 's' : '') + ' into rooms here' });
+      cb.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        if (!cb.dataset.armed) { cb.dataset.armed = 1; cb.textContent = 'Tap again to combine — nothing is deleted'; cb.classList.add('armed'); setTimeout(function(){ delete cb.dataset.armed; cb.classList.remove('armed'); cb.textContent = 'Combine ' + others.length + ' cabinet package' + (others.length > 1 ? 's' : '') + ' into rooms here'; }, 5000); return; }
+        cabCombine(p); dirty = true; render(); scheduleSave();
       });
+      body.appendChild(h('div', { class: 'ex-note-box ex-cab-merge' }, [
+        h('p', { class: 'ex-help', text: 'This estimate has ' + others.length + ' more cabinet package' + (others.length > 1 ? 's' : '') + ' (' + others.map(function(q){ return q.name || 'Cabinets'; }).join(', ') + '). Combine moves each one in here as a room, with its counts, colors and ' + nPh + ' photo' + (nPh === 1 ? '' : 's') + '. The old packages stay in the estimate, set to Out, and Undo puts everything back. One package means one cabinet price, so the small-job minimum applies once.' }),
+        cb]));
     }
-    function rebuild(){ body.innerHTML = ''; renderCabinets(p, body); }
-    drawGroups();
-    body.appendChild(gl);
-    body.appendChild(h('div', { class: 'ex-addrow' }, [h('button', { type: 'button', class: 'ex-chip', text: '+ Add a color group (e.g. island in another color, or stained)', onclick: function(){ p.cabGroups.push({ id: nid(), name: '', color: '', finish: 'paint', counts: {} }); changed(); rebuild(); } })]));
-    body.appendChild(h('p', { class: 'ex-help', text: 'Each group is its own color: painted groups get STIX primer and the option’s cabinet finish, stained groups get gel stain and clear coats. Every color is separate cans in the materials list and the price.' }));
-    body.appendChild(details('Hardware', [h('div', { class: 'ex-steps' }, [stepper('Fill old handle holes', c, 'fill_handle_holes'), stepper('Drill & install new hardware', c, 'new_hardware')])]));
+    if (merged) {
+      var ub = h('button', { type: 'button', class: 'ex-link', text: 'Undo combine (' + merged + ' room' + (merged > 1 ? 's' : '') + ' go back to their packages)' });
+      ub.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        if (!ub.dataset.armed) { ub.dataset.armed = 1; ub.textContent = 'Tap again to undo the combine'; setTimeout(function(){ delete ub.dataset.armed; ub.textContent = 'Undo combine (' + merged + ' room' + (merged > 1 ? 's' : '') + ' go back to their packages)'; }, 5000); return; }
+        cabUndo(p); dirty = true; render(); scheduleSave();
+      });
+      body.appendChild(h('div', { class: 'ex-addrow' }, [ub]));
+    }
+    body.appendChild(h('div', { class: 'ex-sec-t', text: 'Rooms' }));
+    var list = h('div', { class: 'ex-list' });
+    if (!rooms.length) list.appendChild(h('div', { class: 'ex-empty', text: 'Add a room below, then count its pieces and take its photos.' }));
+    rooms.forEach(function(r, i){
+      if (!r.id) r.id = nid();
+      if (!r.counts) r.counts = {};
+      if (!Array.isArray(r.groups)) r.groups = [];
+      if (!r.finish) r.finish = 'paint';
+      var card0 = null, card = h('div', { class: 'ex-row-card ex-cab-room' + (r.off ? ' ex-off' : '') });
+      var nameIn = h('input', { class: 'ex-in ex-text ex-room-name', value: r.name, 'aria-label': 'Room name' });
+      nameIn.addEventListener('input', function(){ var old = r.name; r.name = nameIn.value; renamePhotos(p, r, old); changed(); refreshStrips(); });
+      var nPhotos = (p.photos || []).filter(function(ph){ return phInRoom(ph, r); }).length;
+      var x = h('button', { type: 'button', class: 'ex-x', 'aria-label': 'Remove ' + r.name, text: '×' });
+      x.addEventListener('click', function(){
+        if ((nPhotos || cabPieceTotal(r)) && !x.dataset.armed) { x.dataset.armed = 1; x.textContent = nPhotos ? 'Remove? Photos stay in the package' : 'Remove?'; x.classList.add('armed'); setTimeout(function(){ delete x.dataset.armed; x.textContent = '×'; x.classList.remove('armed'); }, 4000); return; }
+        rooms.splice(i, 1); changed(); rebuild();
+      });
+      card.appendChild(h('div', { class: 'ex-row-head' }, [nameIn, scopePill(r, function(off){ (card0 || card).classList.toggle('ex-off', off); }, r.name),
+        h('button', { type: 'button', class: 'ex-link', text: 'Copy', onclick: function(){ var cp = JSON.parse(JSON.stringify(r)); cp.id = nid(); cp.name = r.name + ' (copy)'; delete cp.fromPkg; delete cp.fromRoom; rooms.splice(i + 1, 0, cp); changed(); rebuild(); } }), x]));
+      // collapsed rooms show one summary line (long estimates: 10+ rooms)
+      var sumBtn = h('button', { type: 'button', class: 'ex-cab-sum', 'aria-expanded': String(!r.closed) });
+      var inner = h('div', { class: 'ex-cab-in' });
+      function sumText(){ var t = cabPieceTotal(r), np = (p.photos || []).filter(function(ph){ return phInRoom(ph, r); }).length;
+        sumBtn.textContent = (r.closed ? '▸ ' : '▾ ') + t + ' piece' + (t === 1 ? '' : 's') + (String(r.color || '').trim() ? ' · ' + String(r.color).trim() : '') + (r.finish === 'stain' ? ' · stained' : '') + (r.groups.length ? ' · +' + r.groups.length + ' color' + (r.groups.length > 1 ? 's' : '') : '') + ' · ' + np + ' photo' + (np === 1 ? '' : 's') + (r.closed ? ' — tap to open' : ''); }
+      sumBtn.addEventListener('click', function(){ r.closed = !r.closed; inner.hidden = !!r.closed; sumBtn.setAttribute('aria-expanded', String(!r.closed)); sumText(); dirty = true; scheduleSave(); });
+      card.addEventListener('input', sumText); card.addEventListener('click', function(ev){ if (ev.target !== sumBtn) setTimeout(sumText, 0); });
+      sumText(); inner.hidden = !!r.closed;
+      card.appendChild(sumBtn); card.appendChild(inner);
+      card0 = card; card = inner;
+      // main color group of the room
+      var col = h('input', { class: 'ex-in ex-text', value: r.color || '', placeholder: 'Color, e.g. SW 7006 Extra White', 'aria-label': r.name + ' color' });
+      col.addEventListener('input', function(){ r.color = col.value; changed(); });
+      var top = [h('label', { class: 'ex-field' }, [h('span', { class: 'ex-fl', text: 'Color' }), col])];
+      if (r.groups.length) {
+        var gn = h('input', { class: 'ex-in ex-text', value: r.groupName || '', placeholder: 'e.g. Perimeter', 'aria-label': r.name + ' group 1 name' });
+        gn.addEventListener('input', function(){ r.groupName = gn.value; changed(); });
+        top.unshift(h('label', { class: 'ex-field' }, [h('span', { class: 'ex-fl', text: 'Group 1' }), gn]));
+      }
+      card.appendChild(h('div', { class: 'ex-grid2' }, top));
+      card.appendChild(seg([['paint', 'Painted'], ['stain', 'Stained']], r, 'finish', { label: 'Finish', compact: true }));
+      card.appendChild(cabPieceSteps(r.counts));
+      // more color groups inside this room (island, stained vanity, …)
+      r.groups.forEach(function(g, gi){
+        if (!g.counts) g.counts = {};
+        var gc = h('div', { class: 'ex-row-card ex-cab-group' + (g.off ? ' ex-off' : '') });
+        gc.appendChild(h('div', { class: 'ex-row-head' }, [h('strong', { text: 'Group ' + (gi + 2) }), scopePill(g, function(off){ gc.classList.toggle('ex-off', off); }, r.name + ' group ' + (gi + 2)),
+          h('button', { type: 'button', class: 'ex-x', text: '×', 'aria-label': 'Remove ' + r.name + ' group ' + (gi + 2), onclick: function(){ r.groups.splice(gi, 1); changed(); rebuild(); } })]));
+        cabGroupHead(g, 'name', 'color', 'finish', 'e.g. Island').forEach(function(el){ gc.appendChild(el); });
+        gc.appendChild(cabPieceSteps(g.counts));
+        card.appendChild(gc);
+      });
+      card.appendChild(h('div', { class: 'ex-addrow' }, [h('button', { type: 'button', class: 'ex-link', text: '+ Another color in this room (island, stained piece…)', onclick: function(){ r.groups.push({ id: nid(), name: '', color: '', finish: 'paint', counts: {} }); changed(); rebuild(); } })]));
+      card.appendChild(details('Hardware', [h('div', { class: 'ex-steps' }, [stepper('Fill old handle holes', r.counts, 'fill_handle_holes'), stepper('Drill & install new hardware', r.counts, 'new_hardware')])], n(r.counts.fill_handle_holes) || n(r.counts.new_hardware)));
+      card.appendChild(photoRow(p, r));
+      list.appendChild(card0);
+    });
+    body.appendChild(list);
+    function addRoom(name){
+      var last = rooms[rooms.length - 1], used = rooms.map(function(r){ return String(r.name || '').toLowerCase(); }), nm = name, k = 2;
+      while (used.indexOf(nm.toLowerCase()) >= 0) nm = name + ' ' + (k++);
+      rooms.push({ id: nid(), name: nm, counts: {}, groupName: '', color: last ? last.color || '' : '', finish: last ? last.finish || 'paint' : 'paint', groups: [] });
+      changed(); rebuild();
+      var cards = body.querySelectorAll('.ex-cab-room'), c = cards[cards.length - 1];
+      if (c) { c.classList.add('ex-flash'); try { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e){} }
+    }
+    body.appendChild(h('div', { class: 'ex-chips' }, CAB_ROOMS.map(function(nm){ return h('button', { type: 'button', class: 'ex-chip', text: '+ ' + nm, onclick: function(){ addRoom(nm); } }); })
+      .concat([h('button', { type: 'button', class: 'ex-chip ex-chip-alt', text: '+ Custom room', onclick: function(){ addRoom('Room ' + (rooms.length + 1)); } })])));
+    body.appendChild(h('p', { class: 'ex-help', text: 'Each room has its own counts, color and photos. Painted pieces get STIX primer and the option’s cabinet finish; stained pieces get gel stain and clear coats. Every color is separate cans in the materials list and the price.' }));
     var BXc = CFG.cabinets.boxInteriors || {};
     body.appendChild(toggle('Spray inside of cabinet boxes (+' + Math.round(num0(BXc.laborPct) * 100) + '% labor, +' + Math.round(num0(BXc.materialPct) * 100) + '% materials)', p, 'boxInteriors'));
     body.appendChild(commonExtras(p, true));
@@ -3911,9 +4073,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
   function driveOf(st){ if (!st.drive || typeof st.drive !== 'object') st.drive = {}; if (!st.drive.pkgFolders) st.drive.pkgFolders = {}; if (!st.drive.seq) st.drive.seq = {}; return st.drive; }
   function custFolderName(st){
     var c = st.customer || {}, gc = c.type === 'gc';
-    var nm = String((gc ? (c.gc || {}).company : c.name) || '').replace(/\s+/g, ' ').trim();
-    var ad = String((gc ? (c.site || {}).address : c.address) || '').split(',')[0].replace(/\s+/g, ' ').trim();
-    return nm ? (nm + (ad ? ' – ' + ad : '')).slice(0, 200) : '';
+    var G = c.gc || {}, S = c.site || {};
+    // Dec 11 2026: a GC job with no company typed fell back to nothing and blocked every photo upload; now company → contact → homeowner name, else the address alone
+    var nm = String((gc ? G.company || G.contact || c.name : c.name) || '').replace(/\s+/g, ' ').trim();
+    var ad = String((gc ? S.address || c.address : c.address) || '').split(',')[0].replace(/\s+/g, ' ').trim();
+    return (nm ? nm + (ad ? ' – ' + ad : '') : ad).slice(0, 200);
   }
   function pkgFolderName(st, p){
     var lab = PKG[p.type].short || PKG[p.type].label, same = (st.packages || []).filter(function(q){ return q.type === p.type; }), i = same.indexOf(p);
@@ -3989,7 +4153,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     var mcp = await getPhotoMcp();
     if (!mcp) { ph.status = 'error'; ph.err = 'Google Drive isn’t available in this view.'; return; }
     var cname = custFolderName(st), d0 = st.drive || {};
-    if (!d0.custFolderId && !cname) { ph.status = 'pending'; ph.err = 'Add the customer name in section 1 first, then tap Retry.'; return; }
+    if (!d0.custFolderId && !cname) { ph.status = 'pending'; ph.err = 'Add the customer (or GC) name or the job address in section 1 first, then tap Retry.'; return; }
     var blob = await blobOf(ph);
     if (!blob) { ph.status = 'pending'; ph.err = 'Not uploaded yet — tap Retry on the device that took it.'; return; }
     try {
@@ -5298,16 +5462,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       return B;
     }
     if (p.type === 'cabinets') {
-      var cc = p.counts || {}, doors = n(cc.doors_small) + n(cc.doors_medium) + n(cc.doors_large) + n(cc.glass_doors) + n(cc.drawers_small) + n(cc.drawers_medium);
+      var CF = cabFlat(p), doors = 0, used = CF.groups.filter(function(g){ var t = CAB_PIECES.reduce(function(a, k){ return a + g.counts[k]; }, 0); doors += t - g.counts.shelves; return t > 0; });
+      if (!used.length) used = CF.groups;
       if (doors) B.push('Doors and drawers labeled, removed and finished in a controlled spray area');
-      var anyStain = p.cabFinish === 'stain' || (p.cabGroups || []).some(function(g){ return !g.off && g.finish === 'stain'; }), anyPaint = p.cabFinish !== 'stain' || (p.cabGroups || []).some(function(g){ return !g.off && g.finish !== 'stain'; });
+      var anyStain = used.some(function(g){ return g.finish === 'stain'; }), anyPaint = !used.length || used.some(function(g){ return g.finish !== 'stain'; });
       B.push('Degrease, sand and clean every surface' + (anyPaint ? '; 2 coats STIX bonding primer on painted pieces' : ''));
       if (anyStain) B.push('Stained pieces: gel stain to the chosen color, then 2 clear coats of waterborne polyurethane');
       B.push('Sand between coats; caulk cabinet boxes only — never doors or drawer fronts');
       if (p.boxInteriors) B.push('Cabinet boxes emptied, cleaned and masked; insides scuffed, primed and sprayed');
       if (anyPaint) B.push('2 coats of Sherwin-Williams cabinet finish for a factory-smooth surface');
       B.push('Gentle use for 7 days while the finish cures; full hardness in about 30 days');
-      B.push(n(cc.new_hardware) ? 'New hardware drilled and installed, doors adjusted at reassembly' : 'Hardware reinstalled and doors adjusted at reassembly');
+      B.push(CF.hw ? 'New hardware drilled and installed, doors adjusted at reassembly' : 'Hardware reinstalled and doors adjusted at reassembly');
       B.push('Final walkthrough with the homeowner');
       return B;
     }
@@ -5636,7 +5801,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       (r.lines || []).forEach(function(l){ if (l.color && !l.door) group(l.item, [[l.item, l.color]]); });
       (p.doors || []).filter(function(d){ return d && !d.off && d.finish !== 'stain'; }).forEach(function(d, i){ var c = colorName(p, d.col); if (c) out.push('- ' + (d.kind === 'garage' ? 'Garage door ' : 'Door ') + (i + 1) + ': ' + c + (d.frame && colorName(p, d.fcol) ? ' (frame ' + colorName(p, d.fcol) + ')' : '')); });
     } else if (p.type === 'cabinets') {
-      var gs = [{ name: p.cabGroupName, color: p.cabColor, finish: p.cabFinish }].concat((p.cabGroups || []).filter(function(g){ return !g.off; }));
+      var gs = cabFlat(p).groups;
       gs.forEach(function(g, i){ var c = String(g.color || '').trim(); if (c) out.push('- ' + (String(g.name || '').trim() || (gs.length > 1 ? 'Group ' + (i + 1) : 'Cabinets')) + ': ' + c + (g.finish === 'stain' ? ' (stained)' : '')); });
     } else pkgColors(p).forEach(function(c){ out.push('- ' + String(c.name).trim()); });
     return out;
