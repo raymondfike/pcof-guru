@@ -773,7 +773,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 78 — published Dec 11, 2026 (cabinet packages hold rooms; combine old one-room packages)">v78</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 79 — published Dec 11, 2026 (fix: saved cabinet packages open as rooms; Undo repairs a v78 combine)">v79</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -3064,7 +3064,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     var base = { id: nid(), type: type, name: PKG[type].short || PKG[type].label, tier: 'better', open: true, consult: false, partner: '', addHours: '' };
     if (type === 'exterior') return Object.assign(base, { surfaces: [ { key: 'siding', mode: 'sides', sides: EXT_SIDES.map(function(s){ return { n: s, a: '', b: '' }; }), total: '', coats: 2, type: 'moderate' }, { key: 'fascia_soffit', mode: 'total', total: '', sides: [], coats: 2, type: 'smooth' }, { key: 'trim', mode: 'total', total: '', sides: [], coats: 1, type: 'moderate' } ], masonry: false, prep: { pressure_wash: 'medium', crack_fill: 'light', scraping: 'none', hard_to_reach: 'none', surface_cleaning: 'none', stucco_repair: 'none', wood_rot: 'none', drywall_repair: 'none' }, primer: '', fence: newFence(), doors: [] });
     if (type === 'interior') return Object.assign(base, { rooms: [], types: { walls: 'textured', ceilings: 'textured', base: 'standard', doors: 'standard', frames: 'standard', crown: 'standard', windows: 'standard' }, defaults: { walls: 2, ceilings: 1, base: 1, doors: 1, frames: 1, crown: 0, windows: 1 }, defaultsPr: {}, extras: { railLen: '', railHt: '3', railCoats: 2, railPrimer: 0, wainSqft: '', wainCoats: 1, wainPrimer: 0, wainType: 'standard', wallpaper: '', wallpaperCoats: 2, wallpaperPrimer: 0, wallpaperType: 'texture', shutters: '', limewash: '', skimSmooth: '', skimTextured: '', scuff: '' }, prep: { staircase: 'none', caulking: 'light', sanding: 'none', wood_repair: 'none', hard_to_reach: 'none' }, drywall: [], primer: '' });
-    if (type === 'cabinets') return Object.assign(base, { rooms: [] });   // Dec 11 2026: cabinet packages hold rooms, like interior
+    if (type === 'cabinets') return Object.assign(base, { counts: { doors_small: 0, doors_medium: 0, doors_large: 0, drawers_small: 0, drawers_medium: 0, glass_doors: 0, shelves: 0, fill_handle_holes: 0, new_hardware: 0 } });   // no rooms here: load() fills saved packages from these defaults, and rooms come from cabRoomsOf
     if (type === 'popcorn') return Object.assign(base, { rooms: [], total: '', finishCoats: 2, primer: true, texture: 'knockdown', asbestos: false, painted: false, cleaning: false });
     if (type === 'epoxy') return Object.assign(base, { tier: 'best', w: '', l: '', total: '', system: 'flake', crack: 'none', moveOut: 'none', moveBack: true, stem: false, demo: 'none' });
     if (type === 'limewash') return Object.assign(base, { tier: 'best', consult: false, primer: false, mode: 'walls', walls: [{ n: 'Wall 1', a: '', b: '' }], total: '', baseCoats: CFG.limewash.baseCoats, washCoats: CFG.limewash.washCoats, access: 'none', weeks: 1, skim: 'none', skimSqft: '', pre1978: false });
@@ -3757,13 +3757,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
   var CAB_PIECES = ['doors_small', 'doors_medium', 'doors_large', 'drawers_small', 'drawers_medium', 'glass_doors', 'shelves'];
   var CAB_ROOMS = ['Kitchen', 'Bathroom', 'Primary bath', 'Laundry', 'Butler’s pantry', 'Closet', 'Bar', 'Office'];
   function cabRoomsOf(p){
-    if (Array.isArray(p.rooms)) return p.rooms;
+    // v79: v78 gave every loaded package an empty room list, which hid the old counts — an empty list on a package never converted still converts
+    if (p.legacyDone || (Array.isArray(p.rooms) && p.rooms.length)) { p.legacyDone = true; return p.rooms; }
+    var merged = (state.packages || []).filter(function(q){ return q !== p && q.type === 'cabinets' && q.mergedInto === p.id; });
+    var hasOld = CAB_PIECES.concat(['fill_handle_holes', 'new_hardware']).some(function(k){ return n((p.counts || {})[k]) > 0; }) || (p.photos || []).length || String(p.cabColor || '').trim() || (Array.isArray(p.cabGroups) && p.cabGroups.length) || p.mergedInto;
+    if (!hasOld && !merged.length) { p.rooms = []; p.legacyDone = true; return p.rooms; }   // a new, empty package
+    var moved = {}; merged.forEach(function(q){ (q.photosMoved || []).forEach(function(id){ moved[id] = q; }); });
     var gname = String(p.cabGroupName || '').trim(), pname = String(p.name || '').trim();
     var name = pname && pname.toLowerCase() !== 'cabinets' ? pname : (gname || 'Cabinets');
     var r = { id: nid(), name: name, counts: Object.assign({}, p.counts || {}), groupName: gname && gname !== name ? gname : '', color: p.cabColor || '', finish: p.cabFinish === 'stain' ? 'stain' : 'paint',
       groups: JSON.parse(JSON.stringify(Array.isArray(p.cabGroups) ? p.cabGroups : [])) };
-    (p.photos || []).forEach(function(ph){ if (ph.room == null) { ph.room = r.name; ph.rid = r.id; } });   // the package's photos were that room's photos
-    p.rooms = [r];
+    (p.photos || []).forEach(function(ph){ if (ph.room == null && !moved[ph.id]) { ph.room = r.name; ph.rid = r.id; } });   // the package's own photos were that room's photos
+    p.rooms = [r]; p.legacyDone = true;
+    // v78 combine that moved photos but no rooms: rebuild those rooms here so they show, price, and can be undone
+    merged.forEach(function(q){
+      cabRoomsOf(q).forEach(function(qr){
+        var cp = JSON.parse(JSON.stringify(qr)); cp.id = nid(); cp.fromPkg = q.id; cp.fromRoom = qr.id; cp.closed = true; p.rooms.push(cp);
+        (p.photos || []).forEach(function(ph){ if (moved[ph.id] === q) { ph.rid = cp.id; ph.room = cp.name; } });
+      });
+    });
+    if (merged.length && pname === r.name) { p.nameBefore = p.name; p.name = 'Cabinets'; }
     return p.rooms;
   }
   function cabCounts(src){ var o = {}; CAB_PIECES.forEach(function(k){ o[k] = n((src || {})[k]); }); return o; }
@@ -3834,6 +3847,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       rooms.splice(rooms.indexOf(r), 1);
       q.off = false; delete q.mergedInto; delete q.photosMoved;
     });
+    // v78 combine that moved photos but no rooms: give each package its photos back
+    state.packages.forEach(function(q){
+      if (q.mergedInto !== p.id) return;
+      var ids = q.photosMoved || [];
+      p.photos = (p.photos || []).filter(function(ph){
+        if (ids.indexOf(ph.id) < 0) return true;
+        ph.rid = null; ph.room = null; if (!q.photos) q.photos = []; q.photos.push(ph);
+        phQueue.forEach(function(j){ if (j.ph === ph) j.p = q; });
+        return false;
+      });
+      q.off = false; delete q.mergedInto; delete q.photosMoved;
+    });
     if (p.nameBefore && !rooms.some(function(r){ return r.fromPkg; })) { if (p.name === 'Cabinets') p.name = p.nameBefore; delete p.nameBefore; }
     return back.length;
   }
@@ -3846,7 +3871,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     var rooms = cabRoomsOf(p);
     function rebuild(){ body.innerHTML = ''; renderCabinets(p, body); refreshStrips(); }
     // combine / undo (whole page redraws: other packages change too)
-    var others = cabOthers(p), merged = rooms.filter(function(r){ return r.fromPkg; }).length;
+    var others = cabOthers(p), merged = rooms.filter(function(r){ return r.fromPkg; }).length || state.packages.filter(function(q){ return q.mergedInto === p.id; }).length;
     if (others.length > 1 || (others.length && rooms.length)) {
       var nPh = others.reduce(function(a, q){ return a + (q.photos || []).length; }, 0);
       var cb = h('button', { type: 'button', class: 'ex-btn', text: 'Combine ' + others.length + ' cabinet package' + (others.length > 1 ? 's' : '') + ' into rooms here' });
