@@ -750,7 +750,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 75 — published Dec 11, 2026 (colors: split products by color in materials and price)">v75</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 76 — published Dec 11, 2026 (cabinet color groups, painted or stained; one-wall rooms)">v76</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -1227,6 +1227,7 @@ var EST_CONFIG = {
     sd_semi:     { name: 'SuperDeck Oil Semi-Transparent Stain', price: 40.85, price5: 38.54 },
     gel_stain:   { name: 'MinWax Gel Stain', price: 19.59 },
     helmsman:    { name: 'Helmsman Urethane (Satin)', price: 48.29 },
+    cab_clear:   { name: 'SW Wood Classics Waterborne Polyurethane (Satin)', price: 64.99 },   // Dec 2026 draft price — confirm on the PC price list
     dtm:         { name: 'Pro Industrial DTM Acrylic', price: 51.88, price5: 51.88 },
     door_basic:  { name: 'Pro Industrial Multi-Surface Acrylic', price: 45.14, price5: 45.14 },   // SW list 9.10.26
     door_better: { name: 'Pro Industrial WB Alkyd Urethane (exterior doors)', price: 53.24, price5: 53.24 },   // SW list 9.10.26
@@ -1457,6 +1458,9 @@ var EST_CONFIG = {
     },
     // spray the inside of the cabinet boxes (switch on the package): OW adds 15% labor and 5% materials
     boxInteriors: { laborPct: 0.15, materialPct: 0.05 },
+    // Dec 2026: stained cabinet groups — gel stain + clear coats over the same sq ft per piece. Spreads and labor are
+    // starting points (labor same as paint) for Ray to tune in Controls.
+    stain: { stainCoats: 1, clearCoats: 2, spreadStain: 300, spreadClear: 350, laborMult: 1, stain: 'gel_stain', clear: 'cab_clear' },
     fillHoleHrs: 0.15, hardwareHrs: 0.12
   },
   popcorn: {
@@ -1887,12 +1891,14 @@ var EST_CONFIG = {
     }
     rooms.forEach(function(rm, i){
       var L = num(rm.length), Wd = num(rm.width), H = num(rm.height), D = num(rm.doors);
-      var perim = (L + Wd) * 2;
+      var oneW = num(rm.one_wall_length);   // Dec 2026: "one wall" room (accent / feature wall): walls and trim run that one wall only
+      var perim = oneW > 0 ? oneW : (L + Wd) * 2;
       var WF = num(rm.windows_framed), WU = num(rm.windows_unframed);
       var q = { walls: perim * H, ceilings: L * Wd, base: perim * I.trimFactor, doors: D * I.doorSqft, frames: D * I.frameSqft, crown: perim * I.trimFactor,
                 windows: WF * num(I.windowFramedSqft) + WU * num(I.windowUnframedSqft) };
       var ck = { walls: 'wall_coats', ceilings: 'ceiling_coats', base: 'base_coats', doors: 'door_coats', frames: 'frame_coats', crown: 'crown_coats', windows: 'window_coats' };
       var rl = { room: rm.name || ('Room ' + (i + 1)) };
+      if (oneW > 0) rl.one_wall = oneW;
       var cls = cutClass(rm.name, L * Wd, rm.cut_in); rl.cut_in = cls;
       Object.keys(q).forEach(function(s){
         if (!on[s]) return;
@@ -2185,32 +2191,44 @@ var EST_CONFIG = {
   function cabinets(inp){
     inp = inp || {}; var K = C.cabinets, W = [], hrs = 0, gPr = 0, gFin = 0, lines = [];
     var cP = num((K.coats || {}).primer), cF = num((K.coats || {}).finish), sP = num((K.spread || {}).primer) || 225, sF = num((K.spread || {}).finish) || 250;
-    Object.keys(K.pieces).forEach(function(k){
-      var n = num(inp[k]); if (!n) return;
-      var p = K.pieces[k], ph = num(p.hrs);
-      var gp = n * num(p.sqftCoat) * cP / sP, gf = n * num(p.sqftCoat) * cF / sF;
-      hrs += n * ph; gPr += gp; gFin += gf;
-      lines.push({ item: k.replace(/_/g, ' '), count: n, hours: xround(n * ph, 2), primer_gal: xround(gp, 2), finish_gal: xround(gf, 2) });
+    // Dec 2026: color groups. The main counts are group 1; inp.groups adds more, each its own color and paint or stain.
+    // Paint: STIX primer + tier finish. Stain: gel stain + clear coats (K.stain), same product in every option.
+    var KS = K.stain || { stainCoats: 1, clearCoats: 2, spreadStain: 300, spreadClear: 350, laborMult: 1, stain: 'gel_stain', clear: 'cab_clear' };
+    var groups = [{ name: inp.group_name || '', color: inp.color || '', finish: inp.finish === 'stain' ? 'stain' : 'paint', counts: inp }].concat((inp.groups || []).map(function(g){ return { name: g.name || '', color: g.color || '', finish: g.finish === 'stain' ? 'stain' : 'paint', counts: g.counts || g }; }));
+    var fin = {}, stn = {}, clr = 0, BX = K.boxInteriors || {}, boxOn = !!inp.box_interiors, boxH = 0, pieces = 0;
+    groups.forEach(function(G, gi){
+      var gh = 0, gp0 = 0, gf0 = 0, gs0 = 0, gc0 = 0, col = String(G.color || '').trim(), stain = G.finish === 'stain';
+      Object.keys(K.pieces).forEach(function(k){
+        var n = num(G.counts[k]); if (!n) return;
+        var pc = K.pieces[k], ph = num(pc.hrs) * (stain ? num(KS.laborMult) || 1 : 1), a = n * num(pc.sqftCoat);
+        var gp = stain ? 0 : a * cP / sP, gf = stain ? 0 : a * cF / sF, gs = stain ? a * num(KS.stainCoats) / num(KS.spreadStain) : 0, gc = stain ? a * num(KS.clearCoats) / num(KS.spreadClear) : 0;
+        gh += n * ph; gp0 += gp; gf0 += gf; gs0 += gs; gc0 += gc; pieces += n;
+        var ln = { item: k.replace(/_/g, ' '), count: n, hours: xround(n * ph, 2), finish: G.finish };
+        if (stain) { ln.stain_gal = xround(gs, 2); ln.clear_gal = xround(gc, 2); } else { ln.primer_gal = xround(gp, 2); ln.finish_gal = xround(gf, 2); }
+        if (col) ln.color = col; if (G.name) ln.group = G.name;
+        lines.push(ln);
+      });
+      if (boxOn && gh) { var bm = num(BX.materialPct), bl = gh * num(BX.laborPct); boxH += bl; gh += bl; gp0 *= 1 + bm; gf0 *= 1 + bm; gs0 *= 1 + bm; gc0 *= 1 + bm; }
+      hrs += gh; gPr += gp0; gFin += gf0; clr += gc0;
+      if (gf0) fin[col] = (fin[col] || 0) + gf0;
+      if (gs0) stn[col] = (stn[col] || 0) + gs0;
     });
-    var BX = K.boxInteriors || {}, box = !!inp.box_interiors && hrs > 0;
-    if (box) {
-      var bh = hrs * num(BX.laborPct), bpr = gPr * num(BX.materialPct), bfi = gFin * num(BX.materialPct);
-      hrs += bh; gPr += bpr; gFin += bfi;
-      lines.push({ item: 'spray inside of cabinet boxes', hours: xround(bh, 2), labor_pct: num(BX.laborPct), material_pct: num(BX.materialPct) });
-    }
+    var box = boxOn && hrs > 0;
+    if (box) lines.push({ item: 'spray inside of cabinet boxes', hours: xround(boxH, 2), labor_pct: num(BX.laborPct), material_pct: num(BX.materialPct) });
     var fh = num(inp.fill_handle_holes), nh = num(inp.new_hardware), add = extraHrs(inp);
     if (fh) { hrs += fh * K.fillHoleHrs; lines.push({ item: 'fill handle holes', count: fh, hours: xround(fh * K.fillHoleHrs, 2) }); }
     if (nh) { hrs += nh * K.hardwareHrs; lines.push({ item: 'drill & install new hardware', count: nh, hours: xround(nh * K.hardwareHrs, 2) }); }
     if (add) { hrs += add; lines.push({ item: 'additional labor', hours: add }); }
     hrs = xround(hrs, 2);
-    var gp1 = ceil(xround(gPr, 3)), gf1 = ceil(xround(gFin, 3)), mat = {}, LG = new Ledger();
+    var gp1 = ceil(xround(gPr, 3)), gf1 = 0, mat = {}, LG = new Ledger(), qt = function(g){ var gx = xround(g, 3), wh = Math.floor(gx), rem = gx - wh; return rem <= 0 ? wh : rem <= 0.25 ? wh + 0.25 : wh + 1; };   // one quart beats a gallon; 2+ quarts cost more than a gallon
     if (gp1) LG.coat(K.primer, gPr, gp1);
-    if (gf1) LG.coat(K.tiers, gFin, gf1, 'main', 'Cabinet finish (tier)');
-    var pieces = Object.keys(K.pieces).reduce(function(a, k){ return a + num(inp[k]); }, 0);
+    Object.keys(fin).forEach(function(c){ var o = ceil(xround(fin[c], 3)); gf1 += o; LG.coat(K.tiers, fin[c], o, 'main', 'Cabinet finish (tier)', c); });
+    var gs1 = 0; Object.keys(stn).forEach(function(c){ var o = qt(stn[c]); gs1 += o; LG.coat(KS.stain, stn[c], o, null, null, c); });
+    var gc1 = clr ? qt(clr) : 0; if (gc1) LG.coat(KS.clear, clr, gc1);
     if (pieces) LG.rules('cabinets', { '10_pieces': pieces });
     var FL = finishLedger(LG, inp);
     TIERS.forEach(function(t){ mat[t] = FL.cost(t); });
-    return { job: 'cabinets', labor_hours: hrs, materials_list: FL.lines, materials_summary: matSummary(FL), gallons: { 'STIX primer': gp1, 'Finish (tier)': gf1 }, lines: lines, box_interiors: box, warnings: W,
+    return { job: 'cabinets', labor_hours: hrs, materials_list: FL.lines, materials_summary: matSummary(FL), gallons: { 'STIX primer': gp1, 'Finish (tier)': gf1, 'Gel stain': gs1, 'Clear coat': gc1 }, lines: lines, groups: groups.map(function(G){ return { name: G.name, color: G.color, finish: G.finish }; }), box_interiors: box, warnings: W,
       tiers: priceTiers(hrs * C.subRate, mat, C.gp.cabinets, { consult: inp.color_consult === true, partner: inp.partner_price, noMin: inp.apply_minimum === false }),
       tier_products: { basic: C.products.cab_basic.name, better: C.products.cab_better.name, best: C.products.cab_best.name } };
   }
@@ -3070,7 +3088,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     }
     if (p.type === 'interior') {
       var x = p.extras, inp = Object.assign(common, {
-        rooms: p.rooms.filter(function(r){ return !r.off; }).map(function(r){ return { name: r.name, length: n(r.l), width: n(r.w), height: n(r.h), doors: n(r.d), cut_in: r.cut || null, windows_framed: n(r.wf), windows_unframed: n(r.wu), wall_coats: r.c.walls, ceiling_coats: r.c.ceilings, base_coats: r.c.base, door_coats: r.c.doors, frame_coats: r.c.frames, crown_coats: r.c.crown, window_coats: r.c.windows, primer: migrateRoom(r).pr,
+        rooms: p.rooms.filter(function(r){ return !r.off; }).map(function(r){ return { name: r.name, length: n(r.l), width: n(r.w), height: n(r.h), doors: n(r.d), cut_in: r.cut || null, windows_framed: n(r.wf), windows_unframed: n(r.wu), wall_coats: r.c.walls, ceiling_coats: r.c.ceilings, base_coats: r.c.base, door_coats: r.c.doors, frame_coats: r.c.frames, crown_coats: r.c.crown, window_coats: r.c.windows, primer: migrateRoom(r).pr, one_wall_length: r.owOn || n(r.ow) ? n(r.ow) || n(r.l) : undefined,
           colors: pkgColors(p).length ? { walls: colorName(p, (r.col || {}).walls) || colorDefName(p, 'walls'), ceilings: colorName(p, (r.col || {}).ceilings) || colorDefName(p, 'ceilings'), trim: colorName(p, (r.col || {}).trim) || colorDefName(p, 'trim') } : undefined }; }),
         color_default: pkgColors(p).length ? { walls: colorDefName(p, 'walls'), ceilings: colorDefName(p, 'ceilings'), trim: colorDefName(p, 'trim') } : undefined,
         surface_types: p.types, prep: p.prep, primer_gallons: n(p.primer),
@@ -3088,7 +3106,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       if (n(x.skimSmooth) || n(x.skimTextured) || n(x.scuff)) inp.skim_sanding = { skim_smooth_sqft: n(x.skimSmooth), skim_textured_sqft: n(x.skimTextured), scuff_sqft: n(x.scuff) };
       return inp;
     }
-    if (p.type === 'cabinets') { var o = Object.assign({}, common); Object.keys(p.counts).forEach(function(k){ o[k] = n(p.counts[k]); }); o.box_interiors = !!p.boxInteriors; return o; }
+    if (p.type === 'cabinets') { var o = Object.assign({}, common); Object.keys(p.counts).forEach(function(k){ o[k] = n(p.counts[k]); }); o.box_interiors = !!p.boxInteriors;
+      o.finish = p.cabFinish === 'stain' ? 'stain' : 'paint'; o.color = String(p.cabColor || '').trim(); o.group_name = String(p.cabGroupName || '').trim();
+      o.groups = (p.cabGroups || []).filter(function(g){ return g && !g.off; }).map(function(g){ var cn = {}; Object.keys(g.counts || {}).forEach(function(k){ cn[k] = n(g.counts[k]); }); return { name: String(g.name || '').trim(), color: String(g.color || '').trim(), finish: g.finish === 'stain' ? 'stain' : 'paint', counts: cn }; });
+      return o; }
     if (p.type === 'popcorn') return { rooms: p.rooms.filter(function(r){ return !r.off; }).map(function(r){ return { name: r.name, length: n(r.l), width: n(r.w) }; }), sqft: n(p.total), finish_coats: p.finishCoats, primer: p.primer, finish_texture: p.texture, asbestos: p.asbestos, previously_painted: p.painted, cleaning: p.cleaning, partner_price: n(p.partner), labor_items: laborItems(p), apply_minimum: !p.noMin };
     if (p.type === 'epoxy') return { sqft: n(p.total) || n(p.w) * n(p.l), system: p.system, crack_fill: p.crack, move_out: p.moveOut, move_back: p.moveBack, stem_walls: p.stem, floor_demo: p.demo, partner_price: n(p.partner), labor_items: laborItems(p), apply_minimum: !p.noMin };
     if (p.type === 'limewash') return Object.assign(common, { areas: p.mode === 'walls' ? p.walls.map(function(w){ return { length: n(w.a), height: n(w.b) }; }) : n(p.total), base_coats: p.baseCoats, wash_coats: p.washCoats, access: p.access, access_weeks: n(p.weeks) || 1, primer: !!p.primer, skim: p.skim, skim_sqft: n(p.skimSqft), pre1978: p.pre1978 });
@@ -3571,6 +3592,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
           h('button', { type: 'button', class: 'ex-x', 'aria-label': 'Remove ' + r.name, text: '×', onclick: function(){ p.rooms.splice(i, 1); drawRooms(); changed(); refreshStrips(); } })]));
         card.appendChild(h('div', { class: 'ex-dims' }, [numField('L', r, 'l', { small: true, unit: 'ft', pad: 'len', aria: r.name + ' length' }), numField('W', r, 'w', { small: true, unit: 'ft', pad: 'len', aria: r.name + ' width' }), numField('H', r, 'h', { small: true, unit: 'ft', pad: 'ht', aria: r.name + ' height' }), numField('Doors', r, 'd', { small: true, pad: 'count', aria: r.name + ' doors' }), numField('Win · framed', r, 'wf', { small: true, pad: 'count', ph: '0', aria: r.name + ' framed windows' }), numField('Win · unframed', r, 'wu', { small: true, pad: 'count', ph: '0', aria: r.name + ' unframed windows' })]));
         var coats = h('div', { class: 'ex-coats' });
+        // Dec 2026: one wall (accent / feature wall) — walls and trim run that wall's length only
+        var ow = h('div', { class: 'ex-grid2 ex-onewall' });
+        var owMode = { v: n(r.ow) > 0 || r.owOn ? 'one' : 'all' };
+        ow.appendChild(seg([['all', 'All walls'], ['one', 'One wall']], owMode, 'v', { label: 'Walls', compact: true, rerender: function(){
+          if (owMode.v === 'one') { r.owOn = true; if (!n(r.ow)) r.ow = r.l || ''; ['ceilings', 'doors', 'frames', 'windows', 'crown'].forEach(function(k){ r.c[k] = 0; }); }
+          else { delete r.owOn; delete r.ow; }
+          drawRooms(); changed(); } }));
+        if (owMode.v === 'one') ow.appendChild(numField('Wall length', r, 'ow', { unit: 'ft', pad: 'len', aria: r.name + ' wall length' }));
+        card.appendChild(ow);
+        if (owMode.v === 'one') card.appendChild(h('p', { class: 'ex-help', text: 'One wall: walls = wall length × height, baseboard = that length. Ceiling, doors, frames, windows and crown were set to not painted; tap them back on if they are in scope.' }));
         INT_SURF.forEach(function(sf){ coats.appendChild(coatChip(sf[1], r.c, r.pr, sf[0], changed)); });
         card.appendChild(coats);
         if (pkgColors(p).length > 1) {
@@ -3679,14 +3710,54 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
   }
 
   function num0(v){ var x = Number(v); return isFinite(x) ? x : 0; }
-  function editCabinets(p, body){
-    var c = p.counts;
-    body.appendChild(h('div', { class: 'ex-sec-t', text: 'Count the pieces' }));
-    body.appendChild(h('div', { class: 'ex-steps' }, [
+  function cabPieceSteps(c){
+    return h('div', { class: 'ex-steps' }, [
       stepper('Doors — small', c, 'doors_small', 'up to ~15″ wide'), stepper('Doors — medium', c, 'doors_medium', '~15–24″'), stepper('Doors — large', c, 'doors_large', 'pantry / tall'),
       stepper('Drawers — small', c, 'drawers_small'), stepper('Drawers — medium', c, 'drawers_medium', 'deep / pots'),
       stepper('Glass doors', c, 'glass_doors'), stepper('Shelves', c, 'shelves')
-    ]));
+    ]);
+  }
+  // Dec 2026: cabinet color groups — the main pieces are group 1; each added group has its own name, color and paint or stain
+  function cabGroupHead(obj, nameKey, colorKey, finKey, phName){
+    var nm = h('input', { class: 'ex-in ex-text', value: obj[nameKey] || '', placeholder: phName, 'aria-label': 'Group name' });
+    nm.addEventListener('input', function(){ obj[nameKey] = nm.value; changed(); });
+    var col = h('input', { class: 'ex-in ex-text', value: obj[colorKey] || '', placeholder: 'Color, e.g. SW 7006 Extra White', 'aria-label': 'Group color' });
+    col.addEventListener('input', function(){ obj[colorKey] = col.value; changed(); });
+    if (!obj[finKey]) obj[finKey] = 'paint';
+    return [h('div', { class: 'ex-grid2' }, [h('label', { class: 'ex-field' }, [h('span', { class: 'ex-fl', text: 'Group' }), nm]), h('label', { class: 'ex-field' }, [h('span', { class: 'ex-fl', text: 'Color' }), col])]),
+      seg([['paint', 'Painted'], ['stain', 'Stained']], obj, finKey, { label: 'Finish', compact: true })];
+  }
+  function editCabinets(p, outer){
+    var body = h('div', { class: 'ex-cab-root' });
+    outer.appendChild(body);
+    renderCabinets(p, body);
+  }
+  function renderCabinets(p, body){
+    var c = p.counts;
+    if (!Array.isArray(p.cabGroups)) p.cabGroups = [];
+    var multi = p.cabGroups.length > 0;
+    body.appendChild(h('div', { class: 'ex-sec-t', text: multi ? 'Group 1 — count the pieces' : 'Count the pieces' }));
+    var head1 = cabGroupHead(p, 'cabGroupName', 'cabColor', 'cabFinish', multi ? 'e.g. Perimeter' : 'e.g. Kitchen');
+    head1.forEach(function(x){ body.appendChild(x); });
+    body.appendChild(cabPieceSteps(c));
+    var gl = h('div', { class: 'ex-list' });
+    function drawGroups(){
+      gl.innerHTML = '';
+      p.cabGroups.forEach(function(g, i){
+        if (!g.counts) g.counts = {};
+        var card = h('div', { class: 'ex-row-card' + (g.off ? ' ex-off' : '') });
+        card.appendChild(h('div', { class: 'ex-row-head' }, [h('strong', { text: 'Group ' + (i + 2) }), scopePill(g, function(off){ card.classList.toggle('ex-off', off); }, 'Group ' + (i + 2)),
+          h('button', { type: 'button', class: 'ex-x', text: '×', 'aria-label': 'Remove group ' + (i + 2), onclick: function(){ p.cabGroups.splice(i, 1); changed(); rebuild(); } })]));
+        cabGroupHead(g, 'name', 'color', 'finish', 'e.g. Island').forEach(function(x){ card.appendChild(x); });
+        card.appendChild(cabPieceSteps(g.counts));
+        gl.appendChild(card);
+      });
+    }
+    function rebuild(){ body.innerHTML = ''; renderCabinets(p, body); }
+    drawGroups();
+    body.appendChild(gl);
+    body.appendChild(h('div', { class: 'ex-addrow' }, [h('button', { type: 'button', class: 'ex-chip', text: '+ Add a color group (e.g. island in another color, or stained)', onclick: function(){ p.cabGroups.push({ id: nid(), name: '', color: '', finish: 'paint', counts: {} }); changed(); rebuild(); } })]));
+    body.appendChild(h('p', { class: 'ex-help', text: 'Each group is its own color: painted groups get STIX primer and the option’s cabinet finish, stained groups get gel stain and clear coats. Every color is separate cans in the materials list and the price.' }));
     body.appendChild(details('Hardware', [h('div', { class: 'ex-steps' }, [stepper('Fill old handle holes', c, 'fill_handle_holes'), stepper('Drill & install new hardware', c, 'new_hardware')])]));
     var BXc = CFG.cabinets.boxInteriors || {};
     body.appendChild(toggle('Spray inside of cabinet boxes (+' + Math.round(num0(BXc.laborPct) * 100) + '% labor, +' + Math.round(num0(BXc.materialPct) * 100) + '% materials)', p, 'boxInteriors'));
@@ -5171,10 +5242,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     if (p.type === 'cabinets') {
       var cc = p.counts || {}, doors = n(cc.doors_small) + n(cc.doors_medium) + n(cc.doors_large) + n(cc.glass_doors) + n(cc.drawers_small) + n(cc.drawers_medium);
       if (doors) B.push('Doors and drawers labeled, removed and finished in a controlled spray area');
-      B.push('Degrease, sand and clean every surface; 2 coats STIX bonding primer');
+      var anyStain = p.cabFinish === 'stain' || (p.cabGroups || []).some(function(g){ return !g.off && g.finish === 'stain'; }), anyPaint = p.cabFinish !== 'stain' || (p.cabGroups || []).some(function(g){ return !g.off && g.finish !== 'stain'; });
+      B.push('Degrease, sand and clean every surface' + (anyPaint ? '; 2 coats STIX bonding primer on painted pieces' : ''));
+      if (anyStain) B.push('Stained pieces: gel stain to the chosen color, then 2 clear coats of waterborne polyurethane');
       B.push('Sand between coats; caulk cabinet boxes only — never doors or drawer fronts');
       if (p.boxInteriors) B.push('Cabinet boxes emptied, cleaned and masked; insides scuffed, primed and sprayed');
-      B.push('2 coats of Sherwin-Williams cabinet finish for a factory-smooth surface');
+      if (anyPaint) B.push('2 coats of Sherwin-Williams cabinet finish for a factory-smooth surface');
       B.push('Gentle use for 7 days while the finish cures; full hardness in about 30 days');
       B.push(n(cc.new_hardware) ? 'New hardware drilled and installed, doors adjusted at reassembly' : 'Hardware reinstalled and doors adjusted at reassembly');
       B.push('Final walkthrough with the homeowner');
@@ -5352,7 +5425,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       if (dc) { bits.push(plural('', dc, 'door') + coatTxt(rl.doors.coats, rl.doors_primer)); totals.doors += dc; }
       if (fc) { bits.push(plural('', fc, 'door frame') + coatTxt(rl.frames.coats, rl.frames_primer)); totals.frames += fc; }
       if (rl.windows) { var wc = n(rl.windows.framed) + n(rl.windows.unframed); if (wc) { bits.push(plural('', wc, 'window') + coatTxt(rl.windows.coats, rl.windows_primer)); totals.windows += wc; } }
-      if (rl.walls) { surf.push('walls'); bits.unshift('walls ' + fmtQty(rl.walls.qty, 'sq ft') + coatTxt(rl.walls.coats, rl.walls_primer, spotPct)); totals.walls += rl.walls.qty; }
+      if (rl.walls) { surf.push(rl.one_wall ? 'one wall' : 'walls'); bits.unshift((rl.one_wall ? 'one wall (' + rl.one_wall + ' ft) ' : 'walls ') + fmtQty(rl.walls.qty, 'sq ft') + coatTxt(rl.walls.coats, rl.walls_primer, spotPct)); totals.walls += rl.walls.qty; }
       return { name: rl.room, surf: surf, bits: bits };
     }).filter(function(x){ return x.bits.length; });
     var S = {}; (r.summary || []).forEach(function(sm){ S[sm.item] = sm; });
@@ -5488,7 +5561,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
   }
   // color selections for the scope (Dec 2026): "Walls: Agreeable Gray (Master, Bath); Naval (Office)"
   function hcpColorLines(p, r){
-    if (!pkgColors(p).length) return [];
+    if (!pkgColors(p).length && p.type !== 'cabinets') return [];
     var out = [];
     function group(label, pairs){ // pairs [area, color]
       var by = {}, order = [];
@@ -5504,6 +5577,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     } else if (p.type === 'exterior') {
       (r.lines || []).forEach(function(l){ if (l.color && !l.door) group(l.item, [[l.item, l.color]]); });
       (p.doors || []).filter(function(d){ return d && !d.off && d.finish !== 'stain'; }).forEach(function(d, i){ var c = colorName(p, d.col); if (c) out.push('- ' + (d.kind === 'garage' ? 'Garage door ' : 'Door ') + (i + 1) + ': ' + c + (d.frame && colorName(p, d.fcol) ? ' (frame ' + colorName(p, d.fcol) + ')' : '')); });
+    } else if (p.type === 'cabinets') {
+      var gs = [{ name: p.cabGroupName, color: p.cabColor, finish: p.cabFinish }].concat((p.cabGroups || []).filter(function(g){ return !g.off; }));
+      gs.forEach(function(g, i){ var c = String(g.color || '').trim(); if (c) out.push('- ' + (String(g.name || '').trim() || (gs.length > 1 ? 'Group ' + (i + 1) : 'Cabinets')) + ': ' + c + (g.finish === 'stain' ? ' (stained)' : '')); });
     } else pkgColors(p).forEach(function(c){ out.push('- ' + String(c.name).trim()); });
     return out;
   }
@@ -5559,9 +5635,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       var tf = (r.summary || []).some(function(sm){ return /^(base|doors|frames|crown|windows|railings|wainscoting)$/.test(sm.item); }), cf = (r.summary || []).some(function(sm){ return sm.item === 'ceilings'; });
       if (tf || cf) out.push([tf ? 'Trim in Emerald Urethane' : null, cf ? 'ceilings in ProMar ceiling flat' : null].filter(Boolean).join('; '));
     } else if (p.type === 'cabinets') {
-      (r.lines || []).forEach(function(l){ if (l.count) out.push(cap(l.item) + ': ' + l.count); });
+      (r.lines || []).forEach(function(l){ if (l.count) out.push((l.group ? l.group + ' – ' : '') + cap(l.item) + ': ' + l.count + (l.color ? ' (' + l.color + (l.finish === 'stain' ? ', stained' : '') + ')' : l.finish === 'stain' ? ' (stained)' : '')); });
       if (p.boxInteriors) out.push('Inside of cabinet boxes sprayed');
-      out.push('2 coats STIX bonding primer + 2 coats of the selected finish');
+      if ((r.lines || []).some(function(l){ return l.count && l.finish !== 'stain'; })) out.push('Painted pieces: 2 coats STIX bonding primer + 2 coats of the selected finish');
+      if ((r.lines || []).some(function(l){ return l.count && l.finish === 'stain'; })) out.push('Stained pieces: gel stain + 2 clear coats of waterborne polyurethane');
     } else if (p.type === 'popcorn') {
       out.push('Remove popcorn texture: ' + fmtQty(r.sqft, 'sq ft') + (p.rooms.some(function(x){ return !x.off; }) ? ' (' + p.rooms.filter(function(x){ return !x.off; }).map(function(x){ return x.name; }).join(', ') + ')' : ''));
       out.push('Skim and sand, then new ' + ({ lvl4_smooth: 'Level 4 smooth', knockdown: 'knockdown', orange_peel: 'orange peel' }[p.texture] || 'knockdown') + ' texture');
