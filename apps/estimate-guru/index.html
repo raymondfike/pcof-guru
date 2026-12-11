@@ -458,6 +458,21 @@
   .ex-pill[aria-checked="false"]{border-color:var(--border); background:var(--bg); color:var(--text-muted);}
   .ex-st-mix{align-items:center;}
   .ex-pill.ex-sun{height:28px; padding:0 9px; font-size:0.62rem; white-space:nowrap; align-self:center;}
+  .ex-st-mode{display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; align-self:center; flex:none;}
+  .ex-st-mb{background:transparent; border:0; color:var(--text-muted); font-size:0.62rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; padding:6px 9px; min-height:28px; cursor:pointer;}
+  .ex-st-mb[aria-pressed="true"]{background:var(--sky); color:var(--bg);}
+  .ex-st-modewrap{display:flex; align-items:center; margin-left:auto;}
+  .ex-st-row2{flex-wrap:wrap;}
+  @media (max-width:640px){ .ex-st-modewrap{order:5; flex-basis:100%; justify-content:flex-end; margin-left:0;} }
+  .ex-st-cust{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+  .ex-cust-cols{display:flex; gap:10px; flex-wrap:wrap; flex:1 1 auto;}
+  .ex-cust-col{flex:1 1 0; min-width:92px; display:flex; flex-direction:column; align-items:center; padding:8px 10px; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg);}
+  .ex-cust-col b{font-size:1.25rem !important;}
+  .ex-cust-col.rec{border:2px solid var(--red); background:var(--surface-2); box-shadow:0 0 0 3px rgba(200,16,46,0.18);}
+  .ex-sticky .ex-cust-rec{font-style:normal; font-size:0.62rem; font-weight:800; color:var(--white); background:var(--red); border-radius:999px; padding:2px 8px; margin-top:4px; text-transform:uppercase; letter-spacing:0.05em;}
+  .ex-st-show{position:sticky; bottom:12px; margin:8px 0 0 auto; display:block; z-index:3; border:1px solid var(--sky); background:var(--bg-2); color:var(--sky); border-radius:999px; padding:8px 14px; font-weight:700; font-size:0.78rem; cursor:pointer;}
+  .ex-st-show[hidden]{display:none;}
+  body.np-open .ex-st-show{visibility:hidden;}
   .ex-pill.ex-sun[aria-checked="false"]{border-color:var(--warn); color:var(--warn);}
   .ex-off > :not(.ex-row-head){opacity:0.4;}
   .ex-list{overflow-anchor:none;}
@@ -750,7 +765,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 76 — published Dec 11, 2026 (cabinet color groups, painted or stained; one-wall rooms)">v76</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 77 — published Dec 11, 2026 (price bar: Internal / Customer / Hidden)">v77</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -4443,7 +4458,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     els.matSec = h('section', { class: 'ex-card ex-step4' + secCls(4), 'data-sec': '4' });
     root.appendChild(els.matSec);
     // sticky total
-    els.sticky = h('div', { class: 'ex-sticky' }); els.stRow1 = null;
+    els.sticky = h('div', { class: 'ex-sticky' }); els.stRow1 = null; els.stCust = null; if (els.stShow && els.stShow.parentNode) els.stShow.remove(); els.stShow = null;
     root.appendChild(els.sticky);
     try { recalc(); } catch(err) { try { console.error('recalc', err); } catch(e2){} els.summary.appendChild(h('p', { class: 'ex-help', style: 'color:#d33', text: '⚠️ Pricing error — screenshot for Claude: ' + String(err && (err.message || err)) + ' | ' + String(err && err.stack || '').split('\n').slice(0, 3).join(' / ') })); }
     updateSaved();
@@ -5125,10 +5140,33 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     if (HS && HS.open) s.appendChild(hcpPanel(priced, T));
     stickyUpdate(T);
   }
+  // ---------- pinned price bar: Internal / Customer / Hidden (Dec 2026) ----------
+  // Internal = cost, GP, labor, materials, Target GP. Customer = option prices only, recommended highlighted. Hidden = gone,
+  // with a small "Show prices" button. Remembered on this device.
+  var BARMODE = null;
+  function barMode(){ if (!BARMODE) { try { BARMODE = localStorage.getItem('eg.barMode'); } catch(e){} } return BARMODE === 'customer' || BARMODE === 'hidden' ? BARMODE : 'internal'; }
+  function setBarMode(m){ BARMODE = m; try { localStorage.setItem('eg.barMode', m); } catch(e){} if (m !== 'hidden') { try { localStorage.setItem('eg.barShown', m); } catch(e){} } renderSummary(); }
+  function barModeSwitch(){
+    var m = barMode();
+    return h('div', { class: 'ex-st-mode', role: 'group', 'aria-label': 'Price bar view' }, [['internal', 'Internal'], ['customer', 'Customer'], ['hidden', 'Hide']].map(function(o){
+      return h('button', { type: 'button', class: 'ex-st-mb', 'aria-pressed': String(m === o[0]), text: o[1], onclick: function(){ setBarMode(o[0]); } });
+    }));
+  }
   function stickyUpdate(T){
     if (!els.sticky) return;
-    if (!T.any) { els.sticky.hidden = true; return; }
+    if (!els.stShow) {
+      els.stShow = h('button', { type: 'button', class: 'ex-st-show', text: '$ Show prices', 'aria-label': 'Show the price bar', onclick: function(){ var last = 'internal'; try { last = localStorage.getItem('eg.barShown') || 'internal'; } catch(e){} setBarMode(last === 'customer' ? 'customer' : 'internal'); } });
+      els.stShow.hidden = true;
+      if (els.sticky.parentNode) els.sticky.parentNode.insertBefore(els.stShow, els.sticky.nextSibling);
+    }
+    var mode = barMode();
+    els.stShow.hidden = !(T.any && mode === 'hidden');
+    if (!T.any || mode === 'hidden') { els.sticky.hidden = true; return; }
     els.sticky.hidden = false;
+    els.sticky.classList.toggle('ex-sticky-cust', mode === 'customer');
+    if (mode === 'customer') { stickyCustomer(T); return; }
+    if (els.stCust) { els.stCust.remove(); els.stCust = null; }
+    if (els.stRow1 && !els.stRow1.parentNode) { els.sticky.appendChild(els.stRow1); els.sticky.appendChild(els.stRow2); }
     if (!els.stRow1) {
       els.stRow1 = h('div', { class: 'ex-st-row' });
       els.stRow2 = h('div', { class: 'ex-st-row ex-st-row2' });
@@ -5136,6 +5174,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       els.gpIn.addEventListener('input', function(){ state.customGp = els.gpIn.value; dirty = true; scheduleSave(); renderSummary(); });
       els.stMix = h('div', { class: 'ex-st-mix' });
       els.stRow2.appendChild(els.stMix);
+      els.stModeI = h('span', { class: 'ex-st-modewrap' });
+      els.stRow2.appendChild(els.stModeI);
       els.stRow2.appendChild(h('label', { class: 'ex-gp' }, [h('small', { text: 'Target GP' }), h('span', { class: 'ex-inwrap' }, [els.gpIn, h('span', { class: 'ex-unit', text: '%' })])]));
       els.sticky.appendChild(els.stRow1); els.sticky.appendChild(els.stRow2);
     } else if (document.activeElement !== els.gpIn) els.gpIn.value = state.customGp || '';
@@ -5159,6 +5199,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       els.stMix.appendChild(b);
     })();
     if (T.hasDisc) els.stMix.appendChild(h('span', null, [h('small', { text: 'Discount' }), h('b', { class: 'ex-bad', text: '−' + money(T.off.picked) })]));
+    els.stModeI.innerHTML = ''; els.stModeI.appendChild(barModeSwitch());
+  }
+  function stickyCustomer(T){
+    if (els.stRow1 && els.stRow1.parentNode) { els.stRow1.remove(); els.stRow2.remove(); }
+    if (!els.stCust) { els.stCust = h('div', { class: 'ex-st-cust' }); els.sticky.appendChild(els.stCust); }
+    els.stCust.innerHTML = '';
+    var tieredPk = state.packages.filter(function(p){ return PKG[p.type].tiers && lastCalc[p.id] && !lastCalc[p.id].empty && p.status !== 'out' && !p.off; });
+    var recs = tieredPk.map(function(p){ return p.tier; }).filter(function(v, i, a){ return v && a.indexOf(v) === i; });
+    var cols = [];
+    function col(label, val, rec){
+      return h('div', { class: 'ex-cust-col' + (rec ? ' rec' : '') }, [h('small', { text: label }), h('b', { text: money(val) }), rec ? h('em', { class: 'ex-cust-rec', text: 'Recommended' }) : null]);
+    }
+    if (tieredPk.length) {
+      TIERS.forEach(function(t){ cols.push(col(TIER_LABEL[t], T.after[t], recs.length === 1 && recs[0] === t)); });
+      if (recs.length > 1) cols.push(col('Recommended', T.after.picked, true));
+    } else cols.push(col('Total', T.after.picked != null ? T.after.picked : T.after.best, true));
+    els.stCust.appendChild(h('div', { class: 'ex-cust-cols' }, cols));
+    els.stCust.appendChild(barModeSwitch());
   }
 
   // ---------- scope writer ----------
