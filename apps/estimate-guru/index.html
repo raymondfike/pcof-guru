@@ -417,6 +417,12 @@
   .ex-saved-del svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2;}
   .ex-saved-msg{font-size:0.78rem; color:#ff8a95; font-weight:600;}
   .ex-hidden-ta{position:fixed; left:-9999px; top:0;}
+  .ex-colors{display:flex; flex-direction:column; gap:8px;}
+  .ex-col-list{display:flex; flex-direction:column; gap:6px;}
+  .ex-col-row{display:grid; grid-template-columns:24px 1fr 32px; gap:6px; align-items:center;}
+  .ex-col-n{font-weight:700; color:var(--text-muted); text-align:center;}
+  .ex-room-cols{margin-top:6px;}
+  .ex-colsel{min-width:0;}
   .ph-dl-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px;}
   .ph-dl-row .ph-msg{flex:1 1 220px;}
   .ex-hcp-text{white-space:pre-wrap; word-break:break-word; font-family:inherit; font-size:0.85rem; line-height:1.5; margin:6px 0 0; color:var(--text);}
@@ -744,7 +750,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 74 — published Dec 4, 2026 (download package photos for Housecall Pro)">v74</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 75 — published Dec 11, 2026 (colors: split products by color in materials and price)">v75</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -1582,12 +1588,16 @@ var EST_CONFIG = {
     l.actual += o.actual || 0; l.order += o.order || 0;
     return l;
   };
-  Ledger.prototype.coat = function(prod, actual, order, group, item){ // coating by product key or tier map
+  Ledger.prototype.coat = function(prod, actual, order, group, item, color){ // coating by product key or tier map; color = separate cans (Dec 2026)
     if (!order && !actual) return;
     var tiered = typeof prod === 'object', same = tiered && prod.basic === prod.better && prod.better === prod.best;
     if (same) { prod = prod.best; tiered = false; item = null; }
-    var key = 'c:' + (tiered ? 'tier:' + prod.basic + '/' + prod.better + '/' + prod.best : prod) + (group && group !== 'main' ? ':' + group : '');
-    this.add(key, { cat: 'coatings', item: item || (tiered ? null : C.products[prod].name), prod: prod, actual: actual, order: order, group: group });
+    color = String(color || '').trim();
+    var key = 'c:' + (tiered ? 'tier:' + prod.basic + '/' + prod.better + '/' + prod.best : prod) + (group && group !== 'main' ? ':' + group : '') + (color ? '|col:' + color.toLowerCase() : '');
+    var nm = item || (tiered ? null : C.products[prod].name);
+    if (color) nm = (nm || 'Tier paint') + ' — ' + color;
+    var l = this.add(key, { cat: 'coatings', item: nm, prod: prod, actual: actual, order: order, group: group });
+    if (color) l.color = color;
   };
   Ledger.prototype.sundry = function(k, qty, group){
     if (k === 'sealant_tier') { if (!(qty > 0)) return; var tp = { basic: 'seal_basic', better: 'seal_better', best: 'seal_best' };
@@ -1646,6 +1656,7 @@ var EST_CONFIG = {
     var out = L.lines.map(function(l){
       var tiered = !!(l.prod && typeof l.prod === 'object') && l.priceOv == null;
       var o = { key: l.key, cat: l.cat, item: l.item, unit: l.unit, actual: xround(l.actual, 2), order: l.order, calc_order: l.calcOrder, group: l.group, edited: !!l.edited, custom: !!l.custom, tiered: tiered, supplier: l.sup || 'Home Depot' };
+      if (l.color) o.color = l.color;
       if (tiered) {
         o.item = l.item || 'Tier paint'; o.products = {}; o.unit_price = {}; o.cost = {};
         TIERS.forEach(function(t){ o.products[t] = C.products[l.prod[t]].name; o.unit_price[t] = money(avgUnit(l, t)); o.cost[t] = money(lineCost(l, t)); });
@@ -1670,10 +1681,11 @@ var EST_CONFIG = {
     var E = C.exterior, mat = { basic: 0, better: 0, best: 0 }, LG = new Ledger(), drv = { '1000_sqft': 0, window: 0, door: 0 };
     var surf = inp.surfaces || {};
     function addGal(name, g){ if (g) gallons[name] = (gallons[name] || 0) + g; }
-    Object.keys(surf).forEach(function(k){
-      var s = E.surfaces[k];
+    Object.keys(surf).forEach(function(kk){
+      var k = String(kk).split('@')[0], s = E.surfaces[k];
       if (!s) { W.push('Unknown exterior surface "' + k + '" ignored'); return; }
-      var v = surf[k]; var spec = (v && typeof v === 'object' && !Array.isArray(v)) ? v : { qty: v };
+      var v = surf[kk]; var spec = (v && typeof v === 'object' && !Array.isArray(v)) ? v : { qty: v };
+      var scol = String(spec.color || '').trim();
       var q = area(spec.qty != null ? spec.qty : (spec.areas != null ? spec.areas : spec)) * (s.factor || 1);
       if (!q) return;
       var coats = coatsOf(spec.coats, 1);
@@ -1682,6 +1694,7 @@ var EST_CONFIG = {
       var h = coats === 1 ? xround(q / s.p1 * m.val, 1) : xround((q / s.p1 + q / s.p2) * m.val, 1);
       var g1 = sheetGal(q / s.s1), g2 = coats > 1 ? sheetGal(q / s.s2) : 0, g = g1 + g2;
       var line = { item: s.label, qty: Math.round(q * 10) / 10, coats: coats, surface_type: m.key, hours: h, gallons: g };
+      if (scol) line.color = scol;
       var rawG = q / s.s1 + (coats > 1 ? q / s.s2 : 0);
       if (k === 'windows') drv.window += q / s.factor; else if (k === 'doors') drv.door += q / s.factor;
       else if (!/^count|linear/.test(s.unit)) drv['1000_sqft'] += q;
@@ -1699,18 +1712,18 @@ var EST_CONFIG = {
       if ((k === 'floor' || k === 'ceiling' || k === 'pergola') && STN[sfin]) {
         var FS = E.fence[sfin === 'semi' ? 'semi' : sfin], sp = STN[sfin];   // stain coverage = the fence stain rates for that opacity
         var srG = q / FS.s1 + (coats > 1 ? q / FS.s2 : 0), sg = sheetGal(q / FS.s1) + (coats > 1 ? sheetGal(q / FS.s2) : 0);
-        LG.coat(sp, srG, sg); line.gallons = sg; line.finish = sfin;
+        LG.coat(sp, srG, sg, null, null, scol); line.gallons = sg; line.finish = sfin;
         line.product = C.products[sp].name; addGal(C.products[sp].name, sg);
       } else if (s.product === 'floor') {
         var fp = (spec.product === 'superdeck') ? 'superdeck' : 'heavyshield';
-        LG.coat(fp, rawG, g);
+        LG.coat(fp, rawG, g, null, null, scol);
         line.product = C.products[fp].name; addGal(C.products[fp].name, g);
       } else if (s.product === 'ceiling' && spec.finish === 'gel_stain') {
-        LG.coat('gel_stain', rawG, g); LG.coat('helmsman', rawG, g);
+        LG.coat('gel_stain', rawG, g, null, null, scol); LG.coat('helmsman', rawG, g);
         line.product = 'Gel stain + Helmsman urethane (per gallon)'; addGal('Gel stain', g); addGal('Helmsman Urethane', g);
       } else {
         var prods = s.products || E.tiers;
-        LG.coat(prods, rawG, g, 'main', prods === E.tiers ? 'Exterior paint (tier)' : s.label + ' finish (tier)');
+        LG.coat(prods, rawG, g, 'main', prods === E.tiers ? 'Exterior paint (tier)' : s.label + ' finish (tier)', scol);
         line.product = prods === E.tiers ? 'tier paint' : C.products[prods.best].name + (prods.basic !== prods.best ? ' (by tier)' : '');
         if (prods === E.tiers || prods.basic !== prods.best) addGal('Tier paint (' + C.products[prods.basic].name.split(' (')[0] + '/' + C.products[prods.better].name.split(' (')[0] + '/' + C.products[prods.best].name.split(' (')[0] + ')', g);
         else addGal(C.products[prods.best].name, g);
@@ -1719,8 +1732,8 @@ var EST_CONFIG = {
     });
     // masonry sealer over siding (fix: labor uses siding area)
     if (inp.masonry_sealer && (inp.masonry_sealer === true || inp.masonry_sealer.apply !== false)) {
-      var ms = E.masonrySealer, sv = surf.siding, sq = 0;
-      if (sv != null) { var ss = (typeof sv === 'object' && !Array.isArray(sv)) ? sv : { qty: sv }; sq = area(ss.qty != null ? ss.qty : (ss.areas != null ? ss.areas : ss)); }
+      var ms = E.masonrySealer, sq = 0;
+      Object.keys(surf).forEach(function(kk){ if (String(kk).split('@')[0] !== 'siding') return; var sv = surf[kk]; var ss = (typeof sv === 'object' && !Array.isArray(sv)) ? sv : { qty: sv }; sq += area(ss.qty != null ? ss.qty : (ss.areas != null ? ss.areas : ss)); });
       var mspec = typeof inp.masonry_sealer === 'object' ? inp.masonry_sealer : {};
       if (mspec.sqft) sq = num(mspec.sqft);
       if (!sq) W.push('Masonry sealer selected but no siding area given');
@@ -1783,12 +1796,14 @@ var EST_CONFIG = {
         var w = num(d.width), ht = num(d.height), qn = Math.max(1, Math.round(num(d.qty) || 1)), sides = kind === 'entry' && Number(d.sides) === 2 ? 2 : 1;
         if (!w || !ht) return;
         var nK = (kindN[kind] = (kindN[kind] || 0) + 1), dName = R.label + ' ' + nK + (qn > 1 ? ' (×' + qn + ')' : ''), dTag = kind + nK;
+        var dCol = String(d.color || '').trim();   // doors (and their frames) with the same color share cans (Dec 2026)
         var mt = pick(DI.material, d.material, 'wood', W, R.label + ' material');
         var stain = d.finish === 'stain', coats = coatsOf(d.coats, 2) || 2, pc = stain ? 0 : Math.max(0, Math.min(2, Math.round(num(d.primer_coats))));
         var A = w * ht * sides * qn, Rr = stain ? DI.stain : R;
         var hh = (A / Rr.p1 + (stain ? coats : coats - 1) * A / Rr.p2) * mt.val;
         var gMain = stain ? 0 : A / R.s1 + (coats - 1) * A / R.s2;
         if (stain) { dAcc(DI.stain.stain, A / DI.stain.s1, dTag, dName + ' — stain'); dAcc(DI.stain.clear, coats * A / DI.stain.s2); }
+        else if (dCol) dAcc(R.products === 'tiers' ? E.tiers : R.products, gMain, 'col:' + dCol.toLowerCase(), 'Door paint — ' + dCol);
         else dAcc(R.products === 'tiers' ? E.tiers : R.products, gMain, dTag, dName + ' — door paint');
         if (pc) { hh += pc * A / R.p1 * mt.val; dAcc(E.primer.product, pc * A / E.primer.spread); }
         var lf = 0, fh = 0;
@@ -1796,7 +1811,10 @@ var EST_CONFIG = {
           var FR = DI.frame; lf = (2 * ht + w) * qn;
           fh = lf / FR.p1 + (stain ? coats : coats - 1) * lf / FR.p2 + (pc ? pc * lf / FR.p1 : 0);
           if (stain) { dAcc(DI.stain.stain, lf / FR.s1, dTag + 'f', dName + ' — frame stain'); dAcc(DI.stain.clear, coats * lf / FR.s2); }
-          else { dAcc(R.products === 'tiers' ? E.tiers : R.products, lf / FR.s1 + (coats - 1) * lf / FR.s2, dTag + 'f', dName + ' — frame paint'); if (pc) dAcc(E.primer.product, pc * lf / E.primer.spread); }
+          else { var fCol = String(d.frame_color || dCol || '').trim();
+            if (fCol) dAcc(R.products === 'tiers' ? E.tiers : R.products, lf / FR.s1 + (coats - 1) * lf / FR.s2, 'col:' + fCol.toLowerCase(), 'Door paint — ' + fCol);
+            else dAcc(R.products === 'tiers' ? E.tiers : R.products, lf / FR.s1 + (coats - 1) * lf / FR.s2, dTag + 'f', dName + ' — frame paint');
+            if (pc) dAcc(E.primer.product, pc * lf / E.primer.spread); }
         }
         var tot = xround(hh + fh, 1); dHrs += hh + fh; dEq += qn * (kind === 'garage' ? 2 : 1);
         var it = { kind: kind, label: R.label, qty: qn, width: w, height: ht, sides: sides, material: mt.key, finish: stain ? 'stain' : 'paint', coats: coats, primer_coats: pc, frame: !!d.frame, frame_lf: Math.round(lf), sqft: Math.round(A), hours: tot };
@@ -1852,6 +1870,11 @@ var EST_CONFIG = {
     var galS = { walls: 0, ceilings: 0, base: 0, doors: 0, frames: 0, crown: 0, windows: 0 };
     var qtyS = { walls: 0, ceilings: 0, base: 0, doors: 0, frames: 0, crown: 0, windows: 0 };
     var winCt = { framed: 0, unframed: 0 };
+    // colors (Dec 2026): each room picks a walls / ceilings / trim color; every color is its own cans
+    var colDef = inp.color_default || {}, galC = { walls: {}, ceilings: {}, trim: {} };
+    function colGrp(s){ return s === 'walls' ? 'walls' : s === 'ceilings' ? 'ceilings' : 'trim'; }
+    function colOf(rm, grp){ return String((rm.colors && rm.colors[grp]) || colDef[grp] || '').trim(); }
+    function addC(grp, col, g){ galC[grp][col] = (galC[grp][col] || 0) + g; }
     function labor1(q, r, coats){ return coats === 1 ? xround(q / r.p1, 1) : coats === 2 ? xround(q / r.p1 + q / r.p2, 1) : 0; }
     function gal1(q, r, coats){ return coats === 1 ? xround(q / r.s1, 1) : coats === 2 ? xround(q / r.s1, 1) + xround(q / r.s2, 1) : 0; }
     var primerQ = { walls: 0, ceilings: 0, base: 0, doors: 0, frames: 0, crown: 0, windows: 0 }, primerExtraHrs = 0, primerExtraSf = 0;
@@ -1878,6 +1901,7 @@ var EST_CONFIG = {
         var h = labor1(q[s], rateOf(s, cls), coats), g = gal1(q[s], rateOf(s, cls), coats);
         hrsS[s] += h; galS[s] += g; qtyS[s] += q[s];
         rl[s] = { qty: Math.round(q[s] * 10) / 10, coats: coats, hours: h };
+        var cg = colGrp(s), cn = colOf(rm, cg); addC(cg, cn, g); if (cn) rl[s].color = cn;
         if (s === 'windows') { winCt.framed += WF; winCt.unframed += WU; rl.windows.framed = WF; rl.windows.unframed = WU; }
       });
       var prm = Object.assign({}, rm.primer || {});
@@ -1914,10 +1938,13 @@ var EST_CONFIG = {
       if (qtyS[s]) summary.push(Object.assign({ item: s, qty: Math.round(qtyS[s]), hours: xround(hrsS[s] * (s === 'walls' ? mW.val : s === 'ceilings' ? mC.val : mT[s].val), 1), gallons_raw: xround(galS[s], 1) }, s === 'windows' ? { framed: winCt.framed, unframed: winCt.unframed } : {}));
     });
     // gallons, rounded up to whole cans (fix)
-    var wallGal = ceil(galS.walls), ceilGal = ceil(galS.ceilings), trimGal = ceil(galS.base + galS.doors + galS.frames + galS.crown + galS.windows);
-    var mat = { basic: 0, better: 0, best: 0 }, gallons = {}, LG = new Ledger(), trimRaw = galS.base + galS.doors + galS.frames + galS.crown + galS.windows;
-    if (wallGal) { LG.coat(I.tiers, galS.walls, wallGal, 'main', 'Wall paint (tier)'); gallons['Wall paint (tier)'] = wallGal; }
-    if (ceilGal) { LG.coat('promar_ceil', galS.ceilings, ceilGal); gallons['ProMar Ceiling'] = ceilGal; }
+    function sumCeil(o){ return Object.keys(o).reduce(function(a, k){ return a + ceil(o[k]); }, 0); }   // each color rounds up to its own cans
+    var wallGal = sumCeil(galC.walls), ceilGal = sumCeil(galC.ceilings), trimGal = sumCeil(galC.trim);
+    var mat = { basic: 0, better: 0, best: 0 }, gallons = {}, LG = new Ledger(), trimRaw = galS.base + galS.doors + galS.frames + galS.crown + galS.windows, roomTrimRaw = trimRaw;
+    Object.keys(galC.walls).forEach(function(c){ if (galC.walls[c]) LG.coat(I.tiers, galC.walls[c], ceil(galC.walls[c]), 'main', 'Wall paint (tier)', c); });
+    Object.keys(galC.ceilings).forEach(function(c){ if (galC.ceilings[c]) LG.coat('promar_ceil', galC.ceilings[c], ceil(galC.ceilings[c]), null, null, c); });
+    if (wallGal) gallons['Wall paint (tier)'] = wallGal;
+    if (ceilGal) gallons['ProMar Ceiling'] = ceilGal;
     var extraTrimGal = 0;
     // railings
     var rail = inp.railings;
@@ -1946,7 +1973,12 @@ var EST_CONFIG = {
         summary.push({ item: 'wainscoting', qty: wq, coats: wc, primer_coats: wpc, hours: xround(wh, 1), gallons: wg });
       }
     }
-    if (trimGal + extraTrimGal) { LG.coat('int_trim', trimRaw, trimGal + extraTrimGal); gallons['Emerald Urethane (trim/rails/wainscot)'] = trimGal + extraTrimGal; }
+    if (trimGal + extraTrimGal) {
+      // railings and wainscoting go in the default trim color's cans
+      var tDef = String(colDef.trim || '').trim(), tKeys = Object.keys(galC.trim); if (tKeys.indexOf(tDef) < 0) tKeys.push(tDef);
+      tKeys.forEach(function(c){ var a = (galC.trim[c] || 0) + (c === tDef ? trimRaw - roomTrimRaw : 0), o = ceil(galC.trim[c] || 0) + (c === tDef ? extraTrimGal : 0); if (o || a) LG.coat('int_trim', a, o, null, null, c); });
+      gallons['Emerald Urethane (trim/rails/wainscot)'] = trimGal + extraTrimGal;
+    }
     // wallpaper removal (fix): strip labor + labor for each coat
     var wp = inp.wallpaper_removal;
     if (wp) {
@@ -1957,7 +1989,7 @@ var EST_CONFIG = {
         var coatH = xround(pq / R.wallpaper_coat.p * pc, 1);
         var pg2 = ceil(pq / R.wallpaper_coat.s * pc);
         hrs += strip + coatH;
-        if (pg2) { LG.coat(I.tiers, pq / R.wallpaper_coat.s * pc, pg2, 'main', 'Wall paint (tier)'); gallons['Wall paint (tier)'] = (gallons['Wall paint (tier)'] || 0) + pg2; }
+        if (pg2) { LG.coat(I.tiers, pq / R.wallpaper_coat.s * pc, pg2, 'main', 'Wall paint (tier)', colDef.walls); gallons['Wall paint (tier)'] = (gallons['Wall paint (tier)'] || 0) + pg2; }
         var ppc = Math.max(0, Math.min(2, Math.round(Number(wp.primer_coats) || 0)));
         if (ppc) { primerExtraHrs += pq / IP.wallRate * ppc; primerExtraSf += pq * ppc; }
         summary.push({ item: 'wallpaper removal', qty: pq, strip_hours: strip, coats: pc, primer_coats: ppc, coat_hours: coatH, gallons: pg2 });
@@ -3024,19 +3056,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
         else if (s.mode === 'sides') q = s.sides.map(function(d){ return { length: n(d.a), height: n(d.b) }; });
         else q = n(s.total);
         var entry = { qty: q, coats: s.coats, surface_type: s.type, primer_coats: s.primer || 0 };
+        var scn = colorName(p, s.col) || colorDefName(p, 'body'); if (scn) entry.color = scn;
+        var skey = s.key + (scn && surf[s.key] && surf[s.key].color !== scn ? '@' + scn : '');
         if (s.key === 'floor') { var ff = s.finish === 'superdeck' ? 'solid' : s.finish; entry.product = 'heavyshield'; if (ff === 'transparent' || ff === 'semi' || ff === 'solid') entry.finish = ff; }
         if (s.key === 'ceiling' || s.key === 'pergola') entry.finish = s.finish === 'stain' ? 'semi' : (s.finish || 'paint');
-        if (surf[s.key]) { // merge duplicates by summing area
-          var prev = surf[s.key]; prev.qty = [].concat(Array.isArray(prev.qty) ? prev.qty : [prev.qty], Array.isArray(q) ? q : [q]);
-        } else surf[s.key] = entry;
+        if (surf[skey]) { // merge duplicates (same surface, same color) by summing area
+          var prev = surf[skey]; prev.qty = [].concat(Array.isArray(prev.qty) ? prev.qty : [prev.qty], Array.isArray(q) ? q : [q]);
+        } else surf[skey] = entry;
       });
       var fz = p.fence && !p.fence.off && n(p.fence.length) ? { length: n(p.fence.length), height: n(p.fence.height), sides: p.fence.sides, finish: p.fence.finish, coats: p.fence.coats, style: p.fence.style, condition: p.fence.condition, wash: p.fence.wash, gates: n(p.fence.gates) } : null;
-      var drs = (p.doors || []).filter(function(d){ return d && !d.off; }).map(function(d){ return { kind: d.kind, width: n(d.w), height: n(d.h), qty: n(d.qty) || 1, material: d.mat, finish: d.finish, coats: d.coats, primer_coats: d.finish === 'stain' ? 0 : (d.primer || 0), frame: !!d.frame, sides: d.sides }; });
+      var drs = (p.doors || []).filter(function(d){ return d && !d.off; }).map(function(d){ return { kind: d.kind, width: n(d.w), height: n(d.h), qty: n(d.qty) || 1, material: d.mat, finish: d.finish, coats: d.coats, primer_coats: d.finish === 'stain' ? 0 : (d.primer || 0), frame: !!d.frame, sides: d.sides, color: colorName(p, d.col) || undefined, frame_color: colorName(p, d.fcol) || undefined }; });
       return Object.assign(common, { surfaces: surf, masonry_sealer: !!p.masonry, prep: p.prep, primer_gallons: n(p.primer), fence: fz, doors: drs });
     }
     if (p.type === 'interior') {
       var x = p.extras, inp = Object.assign(common, {
-        rooms: p.rooms.filter(function(r){ return !r.off; }).map(function(r){ return { name: r.name, length: n(r.l), width: n(r.w), height: n(r.h), doors: n(r.d), cut_in: r.cut || null, windows_framed: n(r.wf), windows_unframed: n(r.wu), wall_coats: r.c.walls, ceiling_coats: r.c.ceilings, base_coats: r.c.base, door_coats: r.c.doors, frame_coats: r.c.frames, crown_coats: r.c.crown, window_coats: r.c.windows, primer: migrateRoom(r).pr }; }),
+        rooms: p.rooms.filter(function(r){ return !r.off; }).map(function(r){ return { name: r.name, length: n(r.l), width: n(r.w), height: n(r.h), doors: n(r.d), cut_in: r.cut || null, windows_framed: n(r.wf), windows_unframed: n(r.wu), wall_coats: r.c.walls, ceiling_coats: r.c.ceilings, base_coats: r.c.base, door_coats: r.c.doors, frame_coats: r.c.frames, crown_coats: r.c.crown, window_coats: r.c.windows, primer: migrateRoom(r).pr,
+          colors: pkgColors(p).length ? { walls: colorName(p, (r.col || {}).walls) || colorDefName(p, 'walls'), ceilings: colorName(p, (r.col || {}).ceilings) || colorDefName(p, 'ceilings'), trim: colorName(p, (r.col || {}).trim) || colorDefName(p, 'trim') } : undefined }; }),
+        color_default: pkgColors(p).length ? { walls: colorDefName(p, 'walls'), ceilings: colorDefName(p, 'ceilings'), trim: colorDefName(p, 'trim') } : undefined,
         surface_types: p.types, prep: p.prep, primer_gallons: n(p.primer),
         drywall_repairs: p.drywall.filter(function(d){ return d.kind === 'repair'; }).map(function(d){ return { type: d.type, count: n(d.count) }; }),
         drywall_replace: p.drywall.filter(function(d){ return d.kind === 'replace'; }).map(function(d){ return { type: d.type, count: n(d.count) }; }),
@@ -3322,6 +3358,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       seg([[1, '1 coat'], [2, '2 coats']], s, 'coats', { label: 'Finish coats', compact: true }),
       sel('Surface', opts(mults, TYPE_LABELS), s, 'type')
     ]));
+    if (pkgColors(p).length > 1) card.appendChild(h('div', { class: 'ex-grid2 ex-room-cols' }, [colorSel(p, s, 'col', 'Color', 'Default: ' + colorDefName(p, 'body'))]));
     if (s.key === 'floor' || s.key === 'ceiling' || s.key === 'pergola') {
       if (s.finish === 'superdeck') s.finish = 'solid'; if (s.finish === 'stain') s.finish = 'semi';
       var fo = [[s.key === 'floor' ? 'heavyshield' : 'paint', s.key === 'floor' ? 'HeavyShield coating' : 'Paint'], ['transparent', 'Transparent stain'], ['semi', 'Semi-transparent stain'], ['solid', 'Solid stain']];
@@ -3344,6 +3381,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     drawHome();
     var picker = h('select', { class: 'ex-in ex-sel', 'aria-label': 'Add a whole-home surface' }, [h('option', { value: '', text: '+ Add a surface…' })].concat(EXT_HOME.filter(function(k){ return S[k]; }).map(function(k){ return h('option', { value: k, text: S[k].label }); })));
     picker.addEventListener('change', function(){ var k = picker.value; if (!k) return; picker.value = ''; p.surfaces.push(newSurface(k)); drawHome(); changed(); });
+    body.appendChild(colorsSection(p, null, function(){ drawHome(); drawPanel(); }));
     body.appendChild(h('div', { class: 'ex-sec-t', text: 'Whole-home surfaces' }));
     body.appendChild(list);
     body.appendChild(picker);
@@ -3439,6 +3477,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
         card.appendChild(h('div', { class: 'ex-grid2' }, [
           d.finish === 'stain' ? null : seg([[0, 'None'], [1, '1 coat'], [2, '2 coats']], d, 'primer', { label: 'Primer', compact: true }),
           seg([[1, '1 coat'], [2, '2 coats']], d, 'coats', { label: d.finish === 'stain' ? 'Clear coats (over gel stain)' : 'Finish coats', compact: true })]));
+        if (pkgColors(p).length > 1 && d.finish !== 'stain') card.appendChild(h('div', { class: 'ex-grid2 ex-room-cols' }, [colorSel(p, d, 'col', 'Door color', 'Own color (separate cans)'),
+          d.frame ? colorSel(p, d, 'fcol', 'Frame color', 'Same as door') : null]));
         list.appendChild(card);
       });
     }
@@ -3447,6 +3487,52 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     box.appendChild(list);
     box.appendChild(h('div', { class: 'ex-addrow' }, [h('button', { type: 'button', class: 'ex-chip', text: '+ ' + lab, onclick: function(){ p.doors.push(newDoor(kind)); draw(); changed(); if (after) after(); } })]));
     box.appendChild(h('div', { class: 'ex-fence-lf ex-doors-sum' }));
+  }
+
+  // ---------- colors (Dec 2026) ----------
+  // A package lists its colors once; each interior room picks walls / ceiling / trim colors and each exterior surface
+  // or door picks one. Every color is its own cans, so the materials list and the price follow the split.
+  function pkgColors(p){ if (!Array.isArray(p.colors)) p.colors = []; return p.colors.filter(function(c){ return c && String(c.name || '').trim(); }); }
+  function colorName(p, id){ var L = pkgColors(p); if (!L.length) return ''; var c = L.filter(function(x){ return x.id === id; })[0]; return c ? String(c.name).trim() : ''; }
+  function colorDefName(p, grp){ var L = pkgColors(p); if (!L.length) return ''; var d = (p.colDef || {})[grp]; return colorName(p, d) || String(L[0].name).trim(); }
+  function colorSel(p, obj, key, label, dflt){
+    var L = pkgColors(p), s = h('select', { class: 'ex-in ex-sel ex-colsel', 'aria-label': label });
+    s.appendChild(h('option', { value: '', text: dflt || 'Default' }));
+    L.forEach(function(c){ var o = h('option', { value: c.id, text: String(c.name).trim() }); if (obj[key] === c.id) o.selected = true; s.appendChild(o); });
+    if (obj[key] && !L.some(function(c){ return c.id === obj[key]; })) delete obj[key];
+    s.addEventListener('change', function(){ if (s.value) obj[key] = s.value; else delete obj[key]; changed(); });
+    return h('label', { class: 'ex-field ex-colfield' }, [h('span', { class: 'ex-fl', text: label }), s]);
+  }
+  function colorsSection(p, groups, redraw){
+    if (!Array.isArray(p.colors)) p.colors = [];
+    if (!p.colDef) p.colDef = {};
+    var wrap = h('div', { class: 'ex-colors' });
+    function draw(){
+      wrap.innerHTML = '';
+      var list = h('div', { class: 'ex-col-list' });
+      p.colors.forEach(function(c, i){
+        var inp = h('input', { class: 'ex-in ex-text', value: c.name || '', placeholder: 'e.g. SW 7029 Agreeable Gray', 'aria-label': 'Color ' + (i + 1) });
+        var t = null;
+        inp.addEventListener('input', function(){ c.name = inp.value; dirty = true; scheduleSave(); clearTimeout(t); t = setTimeout(function(){ changed(); if (redraw) redraw(); }, 600); });
+        list.appendChild(h('div', { class: 'ex-col-row' }, [h('span', { class: 'ex-col-n', text: String(i + 1) }), inp,
+          h('button', { type: 'button', class: 'ex-x', text: '×', 'aria-label': 'Remove color ' + (c.name || i + 1), onclick: function(){
+            p.colors.splice(i, 1);
+            Object.keys(p.colDef).forEach(function(k){ if (p.colDef[k] === c.id) delete p.colDef[k]; });
+            draw(); changed(); if (redraw) redraw(); } })]));
+      });
+      wrap.appendChild(list);
+      wrap.appendChild(h('button', { type: 'button', class: 'ex-chip', text: '+ Add color', onclick: function(){ p.colors.push({ id: nid(), name: '' }); draw(); var ins = wrap.querySelectorAll('.ex-col-row input'); if (ins.length) ins[ins.length - 1].focus(); } }));
+      var L = pkgColors(p);
+      if (L.length && groups && groups.length) {
+        var first = String(L[0].name).trim();
+        wrap.appendChild(h('div', { class: 'ex-grid3 ex-col-defs' }, groups.map(function(g){ return colorSel(p, p.colDef, g[0], g[1] + ' (unless a room says otherwise)', first); })));
+      }
+      wrap.appendChild(h('p', { class: 'ex-help', text: L.length > 1
+        ? 'Each color gets its own cans: the materials list shows one line per product and color, and the price includes the extra cans. Pick colors on each ' + (groups ? 'room' : 'surface or door') + ' below.'
+        : 'Add the colors for this package (name or SW number). With two or more, each ' + (groups ? 'room' : 'surface or door') + ' can pick its own, and the materials list splits the paint by color.' }));
+    }
+    draw();
+    return details('Colors' + (pkgColors(p).length ? ' (' + pkgColors(p).length + ')' : ''), [wrap], pkgColors(p).length > 0);
   }
 
   // Open / Tight pill on each interior room: sets the walls & ceilings 2nd-coat speed. Dashed = automatic (by name / size).
@@ -3487,6 +3573,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
         var coats = h('div', { class: 'ex-coats' });
         INT_SURF.forEach(function(sf){ coats.appendChild(coatChip(sf[1], r.c, r.pr, sf[0], changed)); });
         card.appendChild(coats);
+        if (pkgColors(p).length > 1) {
+          if (!r.col) r.col = {};
+          card.appendChild(h('div', { class: 'ex-grid3 ex-room-cols' }, [['walls', 'Walls color'], ['ceilings', 'Ceiling color'], ['trim', 'Trim & doors color']].map(function(g){
+            return colorSel(p, r.col, g[0], g[1], 'Default: ' + colorDefName(p, g[0])); })));
+        }
         card.appendChild(photoRow(p, r));
         list.appendChild(card);
       });
@@ -3509,6 +3600,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       seg([[100, 'Full'], [75, '75%'], [50, '50%'], [25, '25% spot']], p, 'primerPct', { label: 'Primer coverage (walls & ceilings)', compact: true })
     ]));
     body.appendChild(h('p', { class: 'ex-help', text: 'Spray + back-roll: walls and ceilings go faster but use more paint and add setup and masking time; trim stays brushed. Primer coverage applies to rooms with a primer coat on walls or ceilings.' }));
+    body.appendChild(colorsSection(p, [['walls', 'Walls'], ['ceilings', 'Ceilings'], ['trim', 'Trim & doors']], function(){ drawRooms(); }));
     body.appendChild(h('div', { class: 'ex-sec-t', text: 'Rooms' }));
     body.appendChild(h('p', { class: 'ex-help', text: 'Each surface has two halves: tap Primer (left) and Top (right) separately — each cycles — → 1× → 2×. Top — means the surface is not painted.' }));
     body.appendChild(list);
@@ -5394,6 +5486,27 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     if (tp) { L.push(H2('Products to Be Used') + ' (Sherwin Williams unless noted otherwise):'); L.push('- ' + tp); if (p.type === 'cabinets') L.push('- Primer: INSL-X STIX bonding primer'); }
     return L;
   }
+  // color selections for the scope (Dec 2026): "Walls: Agreeable Gray (Master, Bath); Naval (Office)"
+  function hcpColorLines(p, r){
+    if (!pkgColors(p).length) return [];
+    var out = [];
+    function group(label, pairs){ // pairs [area, color]
+      var by = {}, order = [];
+      pairs.forEach(function(x){ if (!x[1]) return; if (!by[x[1]]) { by[x[1]] = []; order.push(x[1]); } if (by[x[1]].indexOf(x[0]) < 0) by[x[1]].push(x[0]); });
+      if (!order.length) return;
+      out.push('- ' + label + ': ' + (order.length === 1 ? order[0] : order.map(function(c){ return c + ' (' + by[c].join(', ') + ')'; }).join('; ')));
+    }
+    if (p.type === 'interior') {
+      var R = r.rooms || [];
+      group('Walls', R.filter(function(x){ return x.walls; }).map(function(x){ return [x.room, x.walls.color]; }));
+      group('Ceilings', R.filter(function(x){ return x.ceilings; }).map(function(x){ return [x.room, x.ceilings.color]; }));
+      group('Trim & doors', R.reduce(function(a, x){ ['base', 'doors', 'frames', 'crown', 'windows'].forEach(function(k){ if (x[k]) a.push([x.room, x[k].color]); }); return a; }, []));
+    } else if (p.type === 'exterior') {
+      (r.lines || []).forEach(function(l){ if (l.color && !l.door) group(l.item, [[l.item, l.color]]); });
+      (p.doors || []).filter(function(d){ return d && !d.off && d.finish !== 'stain'; }).forEach(function(d, i){ var c = colorName(p, d.col); if (c) out.push('- ' + (d.kind === 'garage' ? 'Garage door ' : 'Door ') + (i + 1) + ': ' + c + (d.frame && colorName(p, d.fcol) ? ' (frame ' + colorName(p, d.fcol) + ')' : '')); });
+    } else pkgColors(p).forEach(function(c){ out.push('- ' + String(c.name).trim()); });
+    return out;
+  }
   function hcpTierOf(p, t){ return !PKG[p.type].tiers ? 'best' : (t === 'picked' || isSold(p)) ? p.tier : t; }
   function hcpScope(p, t, multi){
     var c = lastCalc[p.id], r = c.result, tt = hcpTierOf(p, t);
@@ -5403,6 +5516,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     L.push(H2('Products will be confirmed by crew once color selections are finalized.'));
     L.push('');
     L.push('Customer Color Selections Added Here:');
+    hcpColorLines(p, r).forEach(function(x){ L.push(x); });
     L.push('');
     return L.join('\n');
   }
