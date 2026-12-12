@@ -592,7 +592,8 @@
   .mt-got .mt-name > span:first-of-type{color:var(--text-muted); text-decoration:line-through;}
   .mt-cs{display:flex; gap:6px;}
   .mt-cs .mt-color{flex:1 1 auto; width:auto; text-align:left;}
-  .mt-cs .mt-sheen{flex:0 0 112px; width:112px; text-align:left;}
+  .mt-cs .mt-sheenw{flex:0 0 140px; width:140px; display:flex; flex-direction:column; gap:4px;}
+  .mt-cs .mt-sheenw .mt-in{width:100%; text-align:left;}
   .mt-cs{flex-wrap:wrap;}
   .mt-cs .mt-color{flex:1 1 150px;}
   .mt-meta{display:flex; flex-direction:column; gap:6px;}
@@ -773,7 +774,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 83 — published Dec 11, 2026 (GC estimates without a company keep the customer name in the title)">v83</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 84 — published Dec 12, 2026 (Materials sheen is a real dropdown, with Other… for anything else)">v84</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -4857,17 +4858,31 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     other.addEventListener('change', function(){ if (sortMode() === 'supplier') recalc(); });
     return h('span', { class: 'mt-supw' }, [sel, other]);
   }
+  var SHEENS = ['Flat', 'Matte', 'Eggshell', 'Low Sheen', 'Satin', 'Semi-Gloss', 'Gloss', 'Solid', 'Semi-Transparent', 'Transparent'];
+  function sheenField(p, key, cur, defSheen, label, set){ // real dropdown (default / sheens / other…) with manual entry
+    var known = !cur || SHEENS.indexOf(cur) >= 0;
+    var sel = h('select', { class: 'ex-in mt-in mt-sheen', 'aria-label': 'Sheen — ' + label, 'data-fid': 'cs|' + p.id + '|' + key + '|s' });
+    sel.appendChild(h('option', { value: '', text: defSheen ? defSheen + ' (default)' : 'Sheen…' }));
+    SHEENS.forEach(function(s){ sel.appendChild(h('option', { value: s, text: s })); });
+    sel.appendChild(h('option', { value: '__other', text: 'Other…' }));
+    sel.value = known ? cur : '__other';
+    var other = h('input', { class: 'ex-in mt-in mt-sheen-o', type: 'text', placeholder: 'Sheen', value: known ? '' : cur, 'aria-label': 'Other sheen — ' + label, 'data-fid': 'cs|' + p.id + '|' + key + '|so' });
+    other.hidden = known;
+    sel.addEventListener('change', function(){
+      if (sel.value === '__other') { other.hidden = false; other.focus(); set('sheen', other.value.trim()); return; }
+      other.hidden = true; set('sheen', sel.value);
+    });
+    other.addEventListener('input', function(){ set('sheen', other.value.trim()); });
+    return h('span', { class: 'mt-sheenw' }, [sel, other]);
+  }
   function metaRow(p, key, isCoat, defSheen, sup, label){
     var kids = [];
     if (isCoat) {
-      ensureSheenList();
       var cs = matOf(p).cs || (matOf(p).cs = {}), cur = cs[key] || {};
       var set = function(f, v){ var o = cs[key] || (cs[key] = {}); o[f] = v; if (!o.color && !o.sheen) delete cs[key]; quietSave(); };
       var col = h('input', { class: 'ex-in mt-in mt-color', type: 'text', placeholder: 'Color, e.g. SW 7006', value: cur.color || '', 'aria-label': 'Color — ' + label, 'data-fid': 'cs|' + p.id + '|' + key + '|c' });
       col.addEventListener('input', function(){ set('color', col.value); });
-      var sh = h('input', { class: 'ex-in mt-in mt-sheen', type: 'text', list: 'pg-sheens', placeholder: defSheen ? defSheen + ' (default)' : 'Sheen', value: cur.sheen || '', 'aria-label': 'Sheen — ' + label, 'data-fid': 'cs|' + p.id + '|' + key + '|s' });
-      sh.addEventListener('input', function(){ set('sheen', sh.value); });
-      kids.push(col, sh);
+      kids.push(col, sheenField(p, key, cur.sheen || '', defSheen, label, set));
     }
     return h('div', { class: 'mt-meta' }, [kids.length ? h('div', { class: 'mt-cs' }, kids) : null, h('div', { class: 'mt-suprow' }, [supField(p, key, sup, label)])]);
   }
