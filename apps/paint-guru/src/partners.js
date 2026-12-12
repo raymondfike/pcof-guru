@@ -200,7 +200,7 @@
         <div class="mod-title"><span class="chip-code">PCOF-05</span><h1>Trusted Industry Partners</h1></div>
         <div class="mod-meta"><a class="btn btn-quiet" href="#ops">← Job board</a>${S.readOnly ? "" : '<button class="btn" type="button" data-act="new">Add partner</button>'}</div>
       </header>
-      <nav class="tip-tabs" aria-label="Ops Guru"><a href="#ops">Job board</a><a href="#ops-partners" aria-current="page" class="on">Trusted Industry Partners</a></nav>
+      <nav class="tip-tabs" aria-label="Ops Guru"><a href="#ops">Job board</a><a href="#ops-cal">Calendar</a><a href="#ops-partners" aria-current="page" class="on">Trusted Industry Partners</a></nav>
       <section class="kpis" aria-label="Partners at a glance">
         ${kpi("Partners", all.length, `${active} active`)}
         ${kpi("Paperwork complete", ok, "Agreement, W-9, COI, background")}

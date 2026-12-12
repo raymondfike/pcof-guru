@@ -61,6 +61,21 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
 - v82: `#est-<id>` in the URL opens that saved estimate (used by Ops Guru's "Open estimate").
 - v83: a GC estimate with no company is titled from the contact/customer name, not just "GC".
 - v84: Materials sheen is a real dropdown (package default / sheens / Other… with a text box), like Supplier.
+- v85: Send interior rooms to a Popcorn package (see below).
+
+## Ops Guru · Calendar (Dec 12, 2026)
+
+`#ops-cal`, a tab beside the job board (code in `apps/paint-guru/src/ops.js`, "Calendar" block; CSS at the end of `src/ops.css`). Reads `ops_jobs` and `ops_partners`; writes nothing.
+- Month grid on desktop, a week-by-week list on phones (under 700 px). ‹ › Today move the month. Tap any job to open its drawer.
+- Each job is a bar from `start` to `end`; with no `end`, it runs `days` work days with Sundays skipped. No `days` shows a dashed one-day bar. The bar color is the job's stage (Colors, Schedule, Crew, Materials, On site, Closeout, Warranty).
+- Attention flags (red = act now, amber = check), shown as a count on the bar and listed in the "Needs attention" panel:
+  - Red: Needs crew (start within 7 days, no crew accepted); Order materials (within 5 days, not ordered); Past finish date while the job is still before Closeout.
+  - Amber: Colors not confirmed within 7 days; Materials not on site within 2 days; Crew paperwork missing (the accepted crew's Trusted Industry Partner profile is incomplete); No job length; Final walk-through not signed; Collect final payment; Open callbacks.
+- Open callbacks with a date show as 🔧 on that day. Active jobs with no start date are listed under "Unscheduled".
+
+## Estimate Guru · Send rooms to Popcorn (v85, Dec 12, 2026)
+
+In an interior package, "🔁 Send rooms to Popcorn" lists the rooms that have L and W. Ticked rooms go to an existing popcorn package or a new one (name, L, W, plus a `fromPkg`/`fromRoom` link). By default, the ceilings of those rooms are turned off in the interior package so they aren't priced twice. Sending again updates linked rooms instead of adding them twice. In the popcorn package, "Update from Interior" pulls later size or name changes across.
 
 ## Ops Guru · Trusted Industry Partners (Dec 11, 2026)
 

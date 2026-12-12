@@ -402,6 +402,57 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
 .ops-dlg{border:1px solid var(--line);border-radius:12px;padding:22px;width:min(460px,92vw);background:var(--surface);color:var(--ink)}
 .ops-dlg::backdrop{background:rgba(5,10,20,.45)}
 .ops-dlg h3{font:800 22px/1.2 var(--display);margin-bottom:12px}
+/* ---- Ops Guru calendar (Dec 12, 2026) ---- */
+.ops .cal-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 12px}
+.ops .cal-nav{display:flex;align-items:center;gap:6px}
+.ops .cal-nav h2{font:700 20px/1.2 var(--display);min-width:170px;text-align:center;margin:0}
+.ops .cal-nav .btn{min-height:36px;min-width:40px}
+.ops .cal-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted)}
+.ops .cal-legend .lg{display:inline-flex;align-items:center;gap:5px}
+.ops .cal-legend .lg > i:not(.flag){width:12px;height:12px;border-radius:3px;background:var(--stc);display:inline-block}
+.ops .cal-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.ops .cal-grid{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.ops .cal-dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--sunk);border-bottom:1px solid var(--line)}
+.ops .cal-dow span{padding:6px 8px;font:600 12px/1 var(--body);color:var(--muted)}
+.ops .cal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:3px;border-bottom:1px solid var(--line);min-height:96px;position:relative}
+.ops .cal-week:last-child{border-bottom:0}
+.ops .cal-day{border-left:1px solid var(--line);min-width:0;z-index:0}
+.ops .cal-dh{padding:4px 6px 2px;min-width:0;display:flex;flex-direction:column;gap:2px;z-index:1}
+.ops .cal-day.sun{border-left:0}
+.ops .cal-day.out{background:var(--sunk);opacity:.7}
+.ops .cal-dh .dn{font:600 12px/1.4 var(--body);color:var(--muted);align-self:flex-start;padding:0 4px;border-radius:999px}
+.ops .cal-dh.today .dn{background:var(--accent);color:var(--accent-ink)}
+.ops .cal-cb{all:unset;cursor:pointer;font-size:11px;color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ops .cal-bar{all:unset;box-sizing:border-box;z-index:1;margin:0 3px;display:flex;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:6px;cursor:pointer;
+  background:color-mix(in srgb,var(--stc) 30%,var(--surface));border-left:4px solid var(--stc);font:600 12px/1 var(--body);color:var(--ink);min-width:0;overflow:hidden}
+.ops .cal-bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ops .cal-bar:hover,.ops .cal-bar:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ops .cal-bar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0;border-left-style:dotted}
+.ops .cal-bar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
+.ops .cal-bar.guess{background-image:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--stc) 14%,transparent) 6px 12px);outline:1px dashed color-mix(in srgb,var(--stc) 60%,transparent);outline-offset:-1px}
+.ops .cal-bar.at-bad{box-shadow:inset 0 0 0 2px var(--bad)}
+.ops .flag{font-style:normal;display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:999px;font:700 10px/1 var(--body);color:#fff;flex:none}
+.ops .flag.f-bad{background:var(--bad)} .ops .flag.f-warn{background:var(--warn)}
+.ops .st-colors{--stc:var(--task)} .ops .st-sched{--stc:var(--s-est)} .ops .st-crew{--stc:var(--warn)} .ops .st-mat{--stc:var(--s-coll)}
+.ops .st-job{--stc:var(--accent)} .ops .st-close{--stc:var(--good)} .ops .st-warr,.ops .st-closed{--stc:var(--done)} .ops .st-decom{--stc:var(--muted)}
+.ops .cal-side{background:var(--sunk);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:8px;position:sticky;top:8px;max-height:calc(100vh - 24px);overflow:auto}
+.ops .cal-side h3{font:700 15px/1.2 var(--display);display:flex;justify-content:space-between;align-items:baseline;margin:4px 4px 2px}
+.ops .cal-side h3 small{font:600 12px/1 var(--body);color:var(--muted)}
+.ops .cal-need,.ops .cal-li{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}
+.ops .cal-need.at-bad{border-left-color:var(--bad)} .ops .cal-need.at-warn{border-left-color:var(--warn)}
+.ops .cal-li{border-left-color:var(--stc)}
+.ops .cal-need:hover,.ops .cal-li:hover,.ops .cal-need:focus-visible,.ops .cal-li:focus-visible{border-color:var(--accent)}
+.ops .cal-need .mt,.ops .cal-li .mt{font-size:12px;color:var(--muted)}
+.ops .cal-need .tags,.ops .cal-li .tags{display:flex;flex-wrap:wrap;gap:4px}
+.ops .cal-need .pill,.ops .cal-li .pill{font-size:11px;padding:4px 7px}
+.ops .cal-none{color:var(--muted);font-size:13px;margin:2px 4px 8px}
+.ops .cal-list{display:none}
+.ops .cal-lw{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.ops .cal-lw h3{font:700 14px/1.2 var(--display);margin:4px 2px;color:var(--muted)}
+.ops .cal-lw.now h3{color:var(--ink)}
+.ops .cal-foot{font-size:12px;color:var(--muted);margin:12px 2px}
+@media (max-width:980px){.ops .cal-wrap{grid-template-columns:1fr}.ops .cal-side{position:static;max-height:none;order:-1}}
+@media (max-width:700px){.ops .cal-grid{display:none}.ops .cal-list{display:block}.ops .cal-nav h2{min-width:0;font-size:17px}}
 /* ---- Ops Guru · Trusted Industry Partners ---- */
 .tip-tabs{display:flex;gap:4px;margin:4px 0 14px;border-bottom:1px solid var(--line)}
 .tip-tabs a{padding:8px 12px;font:600 14px/1 var(--body);color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -2755,7 +2806,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
   const NAME = Object.fromEntries([...COLS.map(c => [c.k, c.n]), ["closed", "Closed"], ["decom", "Move Guru"]]);
   const AS = { server: "Asana", project: "1220937299370410", section: "1220937553244147", stephen: "1217244805420253", board: "https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae" };
 
-  const S = { root: null, unsub: null, unsubP: null, partners: [], subscribed: false, jobs: new Map(), loaded: false, openId: null, showClosed: false, readOnly: false, mcp: null, mcpAsked: false, keyH: null };
+  const S = { calM: null, root: null, unsub: null, unsubP: null, partners: [], subscribed: false, jobs: new Map(), loaded: false, openId: null, showClosed: false, readOnly: false, mcp: null, mcpAsked: false, keyH: null };
   const aState = {}, aBusy = {}, writing = {}, dirty = {};
 
   const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
@@ -2912,7 +2963,103 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     if (S.openId === j.id) detail();
   }
 
+
+  /* ---------------- Calendar (Dec 12, 2026) ----------------
+   * #ops-cal: jobs on a month grid (phone: week list) from start to finish, colored by stage,
+   * with attention flags. Finish = job.end if set, else start + job length in work days (Sundays skipped).
+   */
+  const STC = { colors: "Colors", sched: "Schedule", crew: "Crew", mat: "Materials", job: "On site", close: "Closeout", warr: "Warranty", closed: "Closed", decom: "Move Guru" };
+  function spanOf(j) {
+    const s = pd(j.start); if (!s) return null;
+    const e0 = pd(j.end);
+    if (e0 && e0 >= s) return { s, e: e0, guessed: false };
+    let n = Math.max(1, Math.ceil(Number(j.days) || 1)), d = new Date(s);
+    if (d.getDay() === 0) d.setDate(d.getDate() + 1);
+    const first = new Date(d);
+    while (--n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() === 0) d.setDate(d.getDate() + 1); }
+    return { s: first < s ? s : s, e: d, guessed: !j.days };
+  }
+  function attn(j) {
+    const f = [], st = stageOf(j), ci = COLS.findIndex(c => c.k === st), ck = j.checks || {}, dn = days(j.start);
+    if (["closed", "warr", "decom"].includes(st)) { const o = (j.callbacks || []).filter(c => !c.done).length; if (o) f.push({ l: "warn", t: o + " open callback" + (o > 1 ? "s" : "") }); return f; }
+    const sp = spanOf(j), dEnd = sp ? Math.round((sp.e - today()) / 864e5) : null;
+    if (dn !== null && dn <= 7 && ci <= 2 && !ck.crew_acc) f.push({ l: "bad", t: dn < 0 ? "Started with no crew" : "Needs crew" });
+    if (dn !== null && dn <= 5 && ci <= 3 && !ck.mat_order) f.push({ l: "bad", t: "Order materials" });
+    if (dn !== null && dn <= 7 && !ck.col_conf) f.push({ l: "warn", t: "Colors not confirmed" });
+    if (dn !== null && dn <= 2 && ck.mat_order && !ck.mat_site && ci <= 3) f.push({ l: "warn", t: "Materials not on site" });
+    const acc = (j.offers || []).find(o => o.status === "accepted");
+    if (acc) { const p = S.partners.find(x => x.id === acc.partnerId) || S.partners.find(x => String(x.name).toLowerCase() === String(acc.crew || "").toLowerCase()); if (p && !p.ok) f.push({ l: "warn", t: "Crew paperwork missing" }); }
+    if (j.start && !j.days && !pd(j.end)) f.push({ l: "warn", t: "No job length (shown as 1 day)" });
+    if (dEnd !== null && dEnd < 0 && ci <= 4) f.push({ l: "bad", t: "Past finish date, still " + STC[st] });
+    if (st === "close" && !ck.cl_final && dEnd !== null && dEnd < -1) f.push({ l: "warn", t: "Final walk-through not signed" });
+    if (st === "close" && ck.cl_final && !ck.cl_pay) f.push({ l: "warn", t: "Collect final payment" });
+    const o = (j.callbacks || []).filter(c => !c.done).length; if (o) f.push({ l: "warn", t: o + " open callback" + (o > 1 ? "s" : "") });
+    return f;
+  }
+  const lvl = f => f.some(x => x.l === "bad") ? "bad" : f.length ? "warn" : "";
+  function calMonth() { if (!S.calM) { const t = today(); S.calM = new Date(t.getFullYear(), t.getMonth(), 1); } return S.calM; }
+  function renderCal() {
+    const m = calMonth(), y = m.getFullYear(), mo = m.getMonth(), t0 = today();
+    const all = [...S.jobs.values()];
+    const live = all.filter(j => !["closed"].includes(stageOf(j)) || pd(j.start));
+    const gStart = new Date(y, mo, 1); gStart.setDate(1 - gStart.getDay());
+    const gEnd = new Date(y, mo + 1, 0); gEnd.setDate(gEnd.getDate() + (6 - gEnd.getDay()));
+    const placed = live.map(j => ({ j, sp: spanOf(j), f: attn(j) })).filter(x => x.sp);
+    const weeks = [];
+    for (let w = new Date(gStart); w <= gEnd; w.setDate(w.getDate() + 7)) weeks.push(new Date(w));
+    const cbAt = {}; all.forEach(j => (j.callbacks || []).forEach(c => { if (c.date && !c.done) (cbAt[c.date] = cbAt[c.date] || []).push(j); }));
+    const bar = (x, ws, we, row) => {
+      const a = x.sp.s < ws ? ws : x.sp.s, b = x.sp.e > we ? we : x.sp.e;
+      const c1 = a.getDay() + 1, n = Math.round((b - a) / 864e5) + 1, st = stageOf(x.j), lv = lvl(x.f);
+      const cls = `cal-bar st-${st}${x.sp.s < ws ? " cont-l" : ""}${x.sp.e > we ? " cont-r" : ""}${lv ? " at-" + lv : ""}${x.sp.guessed ? " guess" : ""}`;
+      const tip = `${x.j.customer || "Job"} · ${STC[st]} · ${fmt(iso(x.sp.s))}–${fmt(iso(x.sp.e))}${x.f.length ? " · " + x.f.map(z => z.t).join("; ") : ""}`;
+      return `<button type="button" class="${cls}" style="grid-column:${c1} / span ${n};grid-row:${row + 2}" data-open="${esc(x.j.id)}" title="${esc(tip)}" aria-label="${esc(tip)}">${lv ? `<i class="flag f-${lv}" aria-hidden="true">${x.f.length}</i>` : ""}<span>${esc(x.j.customer || "Job")}</span></button>`;
+    };
+    const weekHtml = weeks.map(ws => {
+      const we = new Date(ws); we.setDate(we.getDate() + 6);
+      const xs = placed.filter(x => x.sp.s <= we && x.sp.e >= ws).sort((a, b) => a.sp.s - b.sp.s || b.sp.e - a.sp.e);
+      const lanes = []; xs.forEach(x => { let L = lanes.findIndex(end => end < x.sp.s); if (L < 0) { L = lanes.length; lanes.push(x.sp.e); } else lanes[L] = x.sp.e; x.L = L; });
+      const cells = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); const k = iso(d), cb = cbAt[k] || [];
+        const cls = `${d.getMonth() !== mo ? " out" : ""}${+d === +t0 ? " today" : ""}${i === 0 ? " sun" : ""}`;
+        return `<div class="cal-day${cls}" style="grid-column:${i + 1};grid-row:1 / span ${Math.max(1, lanes.length) + 2}"></div><div class="cal-dh${cls}" style="grid-column:${i + 1};grid-row:1"><span class="dn">${d.getDate()}</span>${cb.map(j => `<button type="button" class="cal-cb" data-open="${esc(j.id)}" title="Callback: ${esc(j.customer || "")}">🔧 ${esc(j.customer || "Callback")}</button>`).join("")}</div>`; }).join("");
+      return `<div class="cal-week" style="grid-template-rows:auto repeat(${Math.max(1, lanes.length)}, 28px) 8px">${cells}${xs.map(x => bar(x, ws, we, x.L)).join("")}</div>`;
+    }).join("");
+    // phone: week list
+    const listHtml = weeks.map(ws => {
+      const we = new Date(ws); we.setDate(we.getDate() + 6);
+      const xs = placed.filter(x => x.sp.s <= we && x.sp.e >= ws).sort((a, b) => a.sp.s - b.sp.s);
+      return `<div class="cal-lw${ws <= t0 && t0 <= we ? " now" : ""}"><h3>Week of ${esc(ws.toLocaleDateString("en-US", { month: "short", day: "numeric" }))}</h3>${xs.length ? xs.map(x => `<button type="button" class="cal-li st-${stageOf(x.j)}" data-open="${esc(x.j.id)}"><b>${esc(x.j.customer || "Job")}</b><span class="mt">${esc(fmt(iso(x.sp.s)))}–${esc(fmt(iso(x.sp.e)))} · ${esc(STC[stageOf(x.j)])}${x.j.crewLead ? " · " + esc(x.j.crewLead) : ""}</span>${x.f.length ? `<span class="tags">${x.f.map(z => `<span class="pill pill-${z.l}">${esc(z.t)}</span>`).join("")}</span>` : ""}</button>`).join("") : '<p class="cal-none">No jobs on site</p>'}</div>`;
+    }).join("");
+    const need = all.map(j => ({ j, f: attn(j) })).filter(x => x.f.length && stageOf(x.j) !== "closed")
+      .sort((a, b) => (lvl(a.f) === "bad" ? 0 : 1) - (lvl(b.f) === "bad" ? 0 : 1) || (a.j.start || "9999").localeCompare(b.j.start || "9999"));
+    const unsched = all.filter(j => !pd(j.start) && !["closed", "warr", "decom"].includes(stageOf(j)));
+    const nb = need.filter(x => lvl(x.f) === "bad").length;
+    const leg = ["colors", "sched", "crew", "mat", "job", "close", "warr"].map(k => `<span class="lg st-${k}"><i></i>${STC[k]}</span>`).join("");
+    return `
+      <div class="cal-top">
+        <div class="cal-nav"><button class="btn btn-quiet" type="button" data-act="cal-prev" aria-label="Previous month">‹</button><h2>${esc(m.toLocaleDateString("en-US", { month: "long", year: "numeric" }))}</h2><button class="btn btn-quiet" type="button" data-act="cal-next" aria-label="Next month">›</button><button class="btn btn-quiet" type="button" data-act="cal-today">Today</button></div>
+        <div class="cal-legend">${leg}<span class="lg"><i class="flag f-bad">1</i>Act now</span><span class="lg"><i class="flag f-warn">1</i>Check</span><span class="lg">🔧 Callback</span></div>
+      </div>
+      <div class="cal-wrap">
+        <div class="cal-main">
+          <div class="cal-grid"><div class="cal-dow">${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => `<span>${d}</span>`).join("")}</div>${weekHtml}</div>
+          <div class="cal-list">${listHtml}</div>
+        </div>
+        <aside class="cal-side">
+          <h3>Needs attention <small>${need.length}${nb ? ` · ${nb} urgent` : ""}</small></h3>
+          ${need.length ? need.map(x => `<button type="button" class="cal-need at-${lvl(x.f)}" data-open="${esc(x.j.id)}"><b>${esc(x.j.customer || "Job")}</b><span class="mt">${x.j.start ? "Start " + esc(fmt(x.j.start)) : "No start date"} · ${esc(STC[stageOf(x.j)])}</span><span class="tags">${x.f.map(z => `<span class="pill pill-${z.l}">${esc(z.t)}</span>`).join("")}</span></button>`).join("") : '<p class="cal-none">Nothing needs attention right now.</p>'}
+          <h3>Unscheduled <small>${unsched.length}</small></h3>
+          ${unsched.length ? unsched.map(j => `<button type="button" class="cal-need" data-open="${esc(j.id)}"><b>${esc(j.customer || "Job")}</b><span class="mt">${esc(STC[stageOf(j)])}${j.value ? " · " + esc(money(j.value)) : ""}</span></button>`).join("") : '<p class="cal-none">Every active job has a start date.</p>'}
+        </aside>
+      </div>
+      <p class="cal-foot">Bars run from the start date for the job length in work days (Sundays skipped), or to the finish date when one is set. A dashed bar means no job length yet. Tap a job to open it.</p>`;
+  }
+
   /* ---------------- render ---------------- */
+  function tabs() {
+    const r = PCOF.route(), t = (h, n) => `<a href="#${h}"${r === h ? ' aria-current="page" class="on"' : ""}>${n}</a>`;
+    return `<nav class="tip-tabs" aria-label="Ops Guru">${t("ops", "Job board")}${t("ops-cal", "Calendar")}${t("ops-partners", "Trusted Industry Partners")}</nav>`;
+  }
   function render() {
     if (!S.root) return;
     const list = [...S.jobs.values()].sort((a, b) => (a.start || "9999").localeCompare(b.start || "9999"));
@@ -2922,13 +3069,23 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     const needCrew = list.filter(j => j.type !== "decom" && COLS.findIndex(c => c.k === stageOf(j)) <= 2 && !(j.checks && j.checks.crew_acc) && j.start).length;
     const cbs = list.reduce((n, j) => n + (j.callbacks || []).filter(c => !c.done).length, 0);
     const cl = by.closed || [], dec = by.decom || [];
+    if (PCOF.route() === "ops-cal") {
+      S.root.innerHTML = `
+      <header class="mod-head">
+        <div class="mod-title"><span class="chip-code">PCOF-05</span><h1>Ops Guru</h1></div>
+        <div class="mod-meta"><span class="plan-pill">Sold job to warranty</span>${S.readOnly ? "" : '<button class="btn" type="button" data-act="new">New job</button>'}</div>
+      </header>
+      ${tabs()}
+      ${S.loaded ? renderCal() : '<p class="cal-none">Loading…</p>'}`;
+      return;
+    }
     const kpi = (l, v, sub, hot) => `<div class="kpi${hot ? " hot" : ""}"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div><div class="kpi-sub">${sub}</div></div>`;
     S.root.innerHTML = `
       <header class="mod-head">
         <div class="mod-title"><span class="chip-code">PCOF-05</span><h1>Ops Guru</h1></div>
         <div class="mod-meta"><span class="plan-pill">Sold job to warranty</span>${S.readOnly ? "" : '<button class="btn" type="button" data-act="new">New job</button>'}</div>
       </header>
-      <nav class="tip-tabs" aria-label="Ops Guru"><a href="#ops" aria-current="page" class="on">Job board</a><a href="#ops-partners">Trusted Industry Partners</a></nav>
+      ${tabs()}
       <section class="kpis" aria-label="Jobs at a glance">
         ${kpi("Active jobs", active, "Colors through closeout")}
         ${kpi("Starting in 7 days", soon, "Not yet on site", soon > 0)}
@@ -3297,12 +3454,14 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     const o = ev.target.closest("[data-open]"); if (o) { openD(o.dataset.open); return; }
     const a = ev.target.closest("[data-act]"); if (!a) return;
     if (a.dataset.act === "closed") { S.showClosed = !S.showClosed; render(); }
+    if (a.dataset.act === "cal-prev" || a.dataset.act === "cal-next") { const m = calMonth(); S.calM = new Date(m.getFullYear(), m.getMonth() + (a.dataset.act === "cal-next" ? 1 : -1), 1); render(); }
+    if (a.dataset.act === "cal-today") { S.calM = null; render(); }
     if (a.dataset.act === "new") { const dl = document.getElementById("ops-dlg"); if (!PCOF.collection("ops_jobs")) { toast("Saving isn't available in this view.", true); return; } dl.querySelector("form").reset(); dl.showModal(); }
   }
 
   PCOF.registerModule({
     id: "ops", code: "PCOF-05", name: "Ops Guru", tagline: "Sold job to warranty: sign-offs, crews, materials, callbacks",
-    tokens: ["ops"], home: "ops",
+    tokens: ["ops", "ops-cal"], home: "ops",
     mount(el) {
       S.root = el; el.classList.add("ops");
       el.addEventListener("click", onRootClick);
@@ -3525,7 +3684,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
         <div class="mod-title"><span class="chip-code">PCOF-05</span><h1>Trusted Industry Partners</h1></div>
         <div class="mod-meta"><a class="btn btn-quiet" href="#ops">← Job board</a>${S.readOnly ? "" : '<button class="btn" type="button" data-act="new">Add partner</button>'}</div>
       </header>
-      <nav class="tip-tabs" aria-label="Ops Guru"><a href="#ops">Job board</a><a href="#ops-partners" aria-current="page" class="on">Trusted Industry Partners</a></nav>
+      <nav class="tip-tabs" aria-label="Ops Guru"><a href="#ops">Job board</a><a href="#ops-cal">Calendar</a><a href="#ops-partners" aria-current="page" class="on">Trusted Industry Partners</a></nav>
       <section class="kpis" aria-label="Partners at a glance">
         ${kpi("Partners", all.length, `${active} active`)}
         ${kpi("Paperwork complete", ok, "Agreement, W-9, COI, background")}
