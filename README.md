@@ -87,9 +87,8 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 
 - Chief of Staff phase 2: Ops Guru is done (Dec 3). Next: the same sign-off link for the other Gurus.
 
-- Sold-job sync update (Dec 11, 2026): `scheduled-tasks/paint-guru-to-ops-guru-sync.md` now copies each sold package's `sold` details (price, option, products, labor $) into the Ops job's `source.sold`. Written here; the live scheduled task still runs the old instructions until Ray approves the update (the permission check blocked it). Estimate Guru v81 already saves `package.sold` (this replaces the old save-sold-price patch).
+- Done Dec 11, 2026: the sold-job sync now copies `package.sold` (price, option, products, labor $) into the Ops job's `source.sold`, and the Dec 3 duplicate guard is live.
 
-- Paint Guru → Ops Guru sync duplicate guard: written in `scheduled-tasks/paint-guru-to-ops-guru-sync.md` (skip an Estimate Guru estimate already linked to a job via `source.pgEstimateId`/`estimateId`). Not live: updating the scheduled task was blocked by the permission check; Ray to approve or paste it in.
 - Data-ownership build-out (see `docs/data-ownership.md`): nightly HCP sync and read-only HCP fields in Ops Guru are live (Dec 4). Still to build: manual "Send to Housecall Pro" in Estimate Guru and "Send job cost to Housecall Pro" in Ops Guru; Morning Run should read `hcp_sync_log` exceptions (task edit pending approval).
 - Estimate Guru's public link is pinned to an old version and the artifact is public (its saved estimates hold customer details). Ray to set it private, or move the public link forward, from the Share menu.
 

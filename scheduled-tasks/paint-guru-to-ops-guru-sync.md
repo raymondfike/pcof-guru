@@ -3,7 +3,7 @@
 - Schedule: hourly at :20 (cron `20 * * * *`, UTC-anchored)
 - Approval: automatic · Notifications: none
 - Task id: trig_01WknAt7iUQidHUs9KofR3CG
-- Status: temporary bridge until a supervisor function replaces it
+- Status: temporary bridge until a supervisor function replaces it. Instructions below are live as of Dec 11, 2026 (sold details + duplicate guard).
 
 ## Instructions
 
