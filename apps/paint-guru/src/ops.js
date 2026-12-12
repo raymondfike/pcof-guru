@@ -79,7 +79,7 @@
     const cp = PCOF.collection("ops_partners");
     if (cp) S.unsubP = cp.onSnapshot(snap => {
       const T = window.PCOF_TIP;
-      S.partners = snap.docs.map(d => { const p = Object.assign(clone(d.data()), { id: d.id }); return { id: p.id, name: p.name || "", company: p.company || "", status: p.status, ok: T ? T.complete(p) : true, miss: T ? T.missing(p) : [] }; });
+      S.partners = snap.docs.map(d => { const p = Object.assign(clone(d.data()), { id: d.id }); return { id: p.id, name: p.name || "", company: p.company || "", status: p.status, ok: T ? T.complete(p) : true, miss: T ? T.missing(p) : [], products: p.products || {} }; });
       if (S.openId) { const a = document.activeElement, dr = drawer(); if (!(a && dr && dr.contains(a) && a.matches("input,textarea,select"))) detail(); }
     }, () => {});
     if (!S.mcpAsked) {
@@ -258,10 +258,12 @@
     ${STAGES.map(s => { const n = s.t.filter(([id]) => ck[id]).length; return `<div class="grp"><h4>${s.n}<small>${n}/${s.t.length}</small></h4>${s.t.map(([id, t]) => `<div class="crow"><label class="chk${ck[id] ? " on" : ""}"><input type="checkbox" data-c="${id}"${ck[id] ? " checked" : ""}><span>${t}</span></label>${asnCell(j, id)}</div>`).join("")}</div>`; }).join("")}
     ${S.mcp ? '<p class="now" style="margin-top:8px">Send a step to Asana to put it on the morning TO-DO blocks. Signing it off here closes the Asana task.</p>' : ""}</section>`}
     <section><h3>Crew offers<small>a decline usually goes to the next crew</small></h3>
-      ${offers.length ? '<div class="orow r-off rh"><span>Crew</span><span>Pay ($)</span><span>Sent</span><span>Status</span><span></span></div>' : ""}
-      ${offers.map((o, i) => `<div class="orow r-off"><input data-l="offers" data-i="${i}" data-k="crew" value="${esc(o.crew)}" placeholder="Crew" aria-label="Crew" list="ops-tip-list"><input data-l="offers" data-i="${i}" data-k="pay" type="number" min="0" value="${esc(o.pay)}" placeholder="Pay" aria-label="Pay"><input data-l="offers" data-i="${i}" data-k="sent" type="date" value="${esc(o.sent)}" aria-label="Sent"><select data-l="offers" data-i="${i}" data-k="status" aria-label="Status">${["offered", "accepted", "declined"].map(s => `<option${o.status === s ? " selected" : ""}>${s}</option>`).join("")}</select><button class="btn btn-icon" type="button" data-del="offers" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
-      ${tipWarn(offers)}<datalist id="ops-tip-list">${S.partners.filter(p => p.status !== "paused").map(p => `<option value="${esc(p.name)}">${esc([p.company, p.ok ? "paperwork complete" : "paperwork missing"].filter(Boolean).join(" · "))}</option>`).join("")}</datalist>
-      <div class="acts"><button class="btn btn-quiet" type="button" data-add="offers">Add crew offer</button><a class="btn btn-quiet" href="#ops-partners">Trusted Industry Partners</a><button class="btn btn-quiet" type="button" data-copy="offer">Copy offer for Discord</button></div>
+      ${offerDetails(j)}
+      ${offers.length ? '<div class="orow r-off rh"><span>Crew</span><span>Labor offer ($)</span><span>Sent</span><span>Status</span><span></span><span></span></div>' : ""}
+      ${offers.map((o, i) => `<div class="orow r-off">${crewPick(j, o, i)}<input data-l="offers" data-i="${i}" data-k="pay" type="number" min="0" value="${esc(o.pay)}" placeholder="Pay" aria-label="Labor offer"><input data-l="offers" data-i="${i}" data-k="sent" type="date" value="${esc(o.sent)}" aria-label="Sent"><select data-l="offers" data-i="${i}" data-k="status" aria-label="Status">${["offered", "accepted", "declined"].map(s => `<option${o.status === s ? " selected" : ""}>${s}</option>`).join("")}</select><button class="btn btn-quiet btn-sm" type="button" data-copy="offer" data-i="${i}" title="Copy this offer for Discord">Copy offer</button><button class="btn btn-icon" type="button" data-del="offers" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
+      ${tipWarn(offers)}
+      <div class="acts"><button class="btn btn-quiet" type="button" data-add="offers">Add crew offer</button><a class="btn btn-quiet" href="#ops-partners">Trusted Industry Partners</a>${offers.length ? "" : '<button class="btn btn-quiet" type="button" data-copy="offer">Copy offer for Discord</button>'}${S.mcp && !j.photosUrl ? '<button class="btn btn-quiet" type="button" data-act="photos">Find job photos in Drive</button>' : ""}</div>
+      <details class="ops-offer-prev"><summary>Preview the Discord offer</summary><pre class="cp">${esc(msg(j, "offer", offers.length ? offers.length - 1 : -1))}</pre></details>
     </section>
     <section><h3>Materials<small>final quantities feed job costing</small></h3>
       ${mats.length ? '<div class="orow r-mat rh"><span>Product</span><span>Unit</span><span>Ordered</span><span>Final used</span><span>$ / unit (cost)</span><span></span></div>' : ""}
@@ -300,11 +302,90 @@
     if (unknown.length && S.partners.length) L.push(`${esc(unknown.join(", "))} ${unknown.length > 1 ? "aren't" : "isn't"} a Trusted Industry Partner yet.`);
     return L.length ? `<p class="now" style="color:var(--bad)">${L.join(" ")} <a href="#ops-partners">Open partner profiles</a></p>` : "";
   }
-  function msg(j, kind) {
-    const o = (j.offers || []).slice(-1)[0] || {};
-    if (kind === "offer") return [`New job offer: ${j.customer || "Job"}`, j.address && `Location: ${j.address}`, (j.start || j.end) && `Dates: ${fmt(j.start) || "TBD"} to ${fmt(j.end) || "TBD"}${j.days ? ` (${j.days} days)` : ""}`, o.pay && `Pay: ${money(o.pay)}`, j.scope && `Scope: ${j.scope}`, "Reply accept or decline."].filter(Boolean).join("\n");
+  // Crew offer (Dec 11, 2026): pick a Trusted Industry Partner; details default from the Housecall Pro scope line
+  // ("Best Interior Package - Emerald Acrylic & Emerald Urethane") until set on the job.
+  const JOB_TYPES = (window.PCOF_TIP && window.PCOF_TIP.products) || [["interior", "Interior painting"], ["exterior", "Exterior painting"], ["cabinets", "Cabinet refinishing"]];
+  function guess(j) {
+    const t = String(j.scope || ""), g = {};
+    const m = /(Basic|Better|Best)\s+(Interior|Exterior|Cabinet|Popcorn|Epoxy|Lime ?wash)\w*\s+Package\s*-\s*([^\n]+)/i.exec(t);
+    if (m) { g.pkg = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(); g.products = m[3].trim(); g.jobType = { interior: "interior", exterior: "exterior", cabinet: "cabinets", popcorn: "popcorn", epoxy: "epoxy" }[m[2].toLowerCase()] || (/lime/i.test(m[2]) ? "limewash" : ""); }
+    else if (/cabinet/i.test(t)) g.jobType = "cabinets"; else if (/interior/i.test(t)) g.jobType = "interior"; else if (/exterior|siding|fence|pergola|deck/i.test(t)) g.jobType = /fence|pergola|deck|stain/i.test(t) ? "fence" : "exterior";
+    return g;
+  }
+  const od = (j, k) => j[k] || guess(j)[k] || "";
+  function offerDetails(j) {
+    const g = guess(j), sel = (k, list) => list.map(([v, n]) => `<option value="${esc(v)}"${od(j, k) === v ? " selected" : ""}>${esc(n)}</option>`).join("");
+    const hint = k => !j[k] && g[k] ? ' title="Filled in from the Housecall Pro scope. Change it if needed."' : "";
+    return `<div class="fgrid ops-offer-f">
+      <label class="f">Job type<select data-f="jobType"${hint("jobType")}><option value="">Pick one</option>${sel("jobType", JOB_TYPES)}</select></label>
+      <label class="f">Package<select data-f="pkg"${hint("pkg")}><option value="">Pick one</option>${sel("pkg", [["Basic", "Basic"], ["Better", "Better"], ["Best", "Best"]])}</select></label>
+      <label class="f wide">Products<input data-f="products" value="${esc(od(j, "products"))}" placeholder="Emerald Acrylic & Emerald Urethane"${hint("products")}></label>
+      <label class="f wide">Job photos (Drive folder link)<input data-f="photosUrl" type="url" placeholder="https://drive.google.com/…" value="${esc(j.photosUrl || "")}">${/^https:\/\//.test(j.photosUrl || "") ? `<a href="${esc(j.photosUrl)}" target="_blank" rel="noopener">Open photos</a>` : ""}</label>
+    </div>`;
+  }
+  function crewPick(j, o, i) {
+    const jt = od(j, "jobType"), lc = v => String(v || "").trim().toLowerCase();
+    const list = S.partners.filter(p => p.status !== "paused" || p.id === o.partnerId || lc(p.name) === lc(o.crew));
+    const cur = list.find(p => p.id === o.partnerId) || list.find(p => lc(p.name) === lc(o.crew));
+    const other = !cur && (o.other || o.crew);
+    const lbl = p => [p.name + (p.company ? " (" + p.company + ")" : ""), jt && !(p.products || {})[jt] ? "can't do this job type" : "", p.ok ? "" : "paperwork missing"].filter(Boolean).join(" · ");
+    const rank = p => (jt && (p.products || {})[jt] ? 0 : 2) + (p.ok ? 0 : 1);
+    const opts = list.slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).map(p => `<option value="${esc(p.id)}"${cur && cur.id === p.id ? " selected" : ""}>${esc(lbl(p))}</option>`).join("");
+    return `<div class="ops-crew"><select data-l="offers" data-i="${i}" data-k="crewSel" aria-label="Crew"><option value="">Select a crew</option>${opts}<option value="__other"${other ? " selected" : ""}>Other (type a name)</option></select>${other ? `<input data-l="offers" data-i="${i}" data-k="crew" value="${esc(o.crew)}" placeholder="Crew name" aria-label="Crew name">` : ""}</div>`;
+  }
+  function msg(j, kind, idx) {
+    const offers = j.offers || [], o = (idx != null && idx >= 0 ? offers[idx] : offers.slice(-1)[0]) || {};
+    if (kind === "offer") {
+      const jt = (JOB_TYPES.find(x => x[0] === od(j, "jobType")) || [])[1] || "";
+      const scope = String(j.scope || "").split("\n").filter(l => l.trim() && !/^Backfilled from Housecall Pro/i.test(l) && !/^(From Housecall Pro job #\d+:\s*)?(Basic|Better|Best)\s+\w+\s+Package\s*-/i.test(l)).map(l => l.replace(/^From Housecall Pro job #\d+:\s*/, "")).join("\n");
+      const start = pd(j.start), dates = start ? start.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + (j.days ? ` · about ${j.days} day${j.days === 1 ? "" : "s"}` : "") + (j.end ? ` · finish by ${fmt(j.end)}` : "") : "TBD";
+      const L = [
+        "**🎨 NEW JOB OFFER: PAINT CORPS OF FRISCO**",
+        o.crew ? `For: ${o.crew}` : null,
+        "",
+        `**Customer Name:** ${j.customer || ""}`,
+        `**Address:** ${j.address || "TBD"}`,
+        `**Job Type:** ${jt || "TBD"}`,
+        `**Project Start Date:** ${dates}`,
+        `**Labor offer is:** ${o.pay || o.pay === 0 ? money(o.pay) : "TBD"}`,
+        `**Package choice:** ${od(j, "pkg") || "TBD"}`,
+        `**Products:** ${od(j, "products") || "TBD"} (Sherwin-Williams unless noted)`,
+        j.pm ? `**Production manager:** ${j.pm}` : null,
+        "",
+        "**Scope:**",
+        scope || "See the attached photos and scope walk-through.",
+        "",
+        j.photosUrl ? `**Photos:** ${j.photosUrl} (photos below)` : "**Photos:** attached below",
+        "",
+        "⚠️ Once you accept, you are responsible for ALL of the work included on this project. If ALL the work is not completed to standard, pay will not be issued.",
+        "",
+        "**Before we can pay you on this job, you need to:**",
+        "1. Complete the final walk-through with the production manager and the customer",
+        "2. Submit final photos",
+        "3. Confirm through Discord that the project is complete",
+        "",
+        "**Do you accept this job offer?** Reply ✅ ACCEPT or ❌ DECLINE."
+      ];
+      return L.filter(x => x !== null).join("\n");
+    }
     const st = stageOf(j); return `${j.customer || "Job"}: now at ${NAME[st]}. ${done(j)} of ${ALL.length} sign-offs done.${j.start ? ` Start ${fmt(j.start)}.` : ""}${j.crewLead ? ` Crew lead: ${j.crewLead}.` : ""}`;
   }
+  // Estimate Guru saves job photos to Drive under the PCOF Guru folder, one folder per customer ("Name – Address").
+  async function findPhotos(j) {
+    if (!S.mcp) return;
+    const words = String(j.customer || "").replace(/\(.*?\)/g, "").trim().split(/\s+/).filter(w => w.length > 1);
+    const key = (words.slice(-1)[0] || "").replace(/'/g, "\\'");
+    if (!key) { toast("Add the customer name first.", true); return; }
+    try {
+      const r = await S.mcp.callTool("Google Drive", "search_files", { query: `'1Ok2kYkKJH2L4AYpctoD8l8Sd_N2nc0te' in ancestors and mimeType = 'application/vnd.google-apps.folder' and title contains '${key}'`, excludeContentSnippets: true, pageSize: 10 });
+      const files = ((r && r.payload && (r.payload.files || (r.payload.data && r.payload.data.files))) || []).filter(f => f && f.id);
+      const top = files.find(f => f.parentId === "1Ok2kYkKJH2L4AYpctoD8l8Sd_N2nc0te") || files[0];
+      if (!top) { toast("No photo folder found in Drive for " + (j.customer || "this job") + ". Paste the link instead.", true); return; }
+      const j2 = clone(S.jobs.get(j.id)); j2.photosUrl = top.viewUrl || ("https://drive.google.com/drive/folders/" + top.id); change(j2, true);
+      toast("Found the photos: " + (top.title || "Drive folder") + ".");
+    } catch (e) { toast(e && e.code === "not_in_manifest" || e && e.code === "approval_required" ? "Paint Guru needs your OK to search Google Drive. Try again and choose Allow." : "Couldn't search Google Drive. Paste the photos link instead.", true); }
+  }
+
 
   /* ---------------- drawer + dialog ---------------- */
   function ensureChrome() {
@@ -430,11 +511,13 @@
     if (el.dataset.add) { (j[el.dataset.add] = j[el.dataset.add] || []).push(el.dataset.add === "offers" ? { status: "offered", sent: iso(today()) } : el.dataset.add === "callbacks" ? { date: iso(today()) } : {}); change(j, true); return; }
     if (el.dataset.del) { j[el.dataset.del].splice(+el.dataset.i, 1); change(j, true); return; }
     if (el.dataset.copy) {
-      const txt = msg(j, el.dataset.copy), out = document.getElementById("ops-cp"), label = el.textContent;
+      const txt = msg(j, el.dataset.copy, el.dataset.i == null ? ((j.offers || []).length - 1) : +el.dataset.i), out = document.getElementById("ops-cp"), label = el.textContent;
       try { await navigator.clipboard.writeText(txt); el.textContent = "Copied"; setTimeout(() => { el.textContent = label; }, 1600); if (out) out.hidden = true; }
-      catch (e) { if (out) { out.textContent = txt; out.hidden = false; } }
+      catch (e) { if (out) { out.textContent = txt; out.hidden = false; out.scrollIntoView({ block: "nearest" }); } }
+      if (el.dataset.copy === "offer" && j.photosUrl) toast("Offer copied. Paste it in Discord, then drag the photos in from the Drive folder.");
       return;
     }
+    if (el.dataset.act === "photos") { findPhotos(j); return; }
     if (el.id === "ops-del") {
       if (el.dataset.arm) { const id = S.openId; closeD(); S.jobs.delete(id); render(); try { await PCOF.collection("ops_jobs").doc(id).delete(); } catch (e) { toast("Couldn't delete that job. Try again.", true); } }
       else { el.dataset.arm = 1; el.textContent = "Tap again to delete for good"; }
@@ -443,13 +526,16 @@
   function onDrawerChange(ev) {
     const el = ev.target, j0 = S.jobs.get(S.openId); if (!j0) return; const j = clone(j0);
     const val = el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value === "" ? "" : Number(el.value)) : el.value;
-    if (el.dataset.f) { j[el.dataset.f] = val; change(j, ["type", "finalWalk", "days"].includes(el.dataset.f)); }
+    if (el.dataset.f) { j[el.dataset.f] = val; change(j, ["type", "finalWalk", "days", "jobType", "pkg", "products", "photosUrl", "start", "end", "scope", "address", "customer", "pm"].includes(el.dataset.f)); }
     else if (el.dataset.c) {
       (j.checks = j.checks || {})[el.dataset.c] = val; change(j, true);
       const l = j.asana && j.asana[el.dataset.c];
       if (l && l.gid && S.mcp) { const st = aState[l.gid]; if (!(st && st !== "err" && st.completed === !!val)) aClose(l.gid, !!val); }
     }
-    else if (el.dataset.l) { j[el.dataset.l][+el.dataset.i][el.dataset.k] = val; change(j, el.type === "checkbox" || el.tagName === "SELECT"); }
+    else if (el.dataset.l) {
+      if (el.dataset.k === "crewSel") { const o = j.offers[+el.dataset.i]; if (val === "__other") { o.crew = ""; o.partnerId = ""; o.other = true; } else { const p = S.partners.find(x => x.id === val); o.crew = p ? p.name : ""; o.partnerId = p ? p.id : ""; o.other = false; } change(j, true); return; }
+      j[el.dataset.l][+el.dataset.i][el.dataset.k] = val; change(j, el.type === "checkbox" || el.tagName === "SELECT");
+    }
   }
   function onRootClick(ev) {
     const o = ev.target.closest("[data-open]"); if (o) { openD(o.dataset.open); return; }

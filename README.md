@@ -33,7 +33,7 @@ One home per fact, nothing entered twice, the two always agree. HCP owns custome
 
 - **Estimate Guru:** `db` (rule: `data/pricing` read view, write admin), `downloads`, `mcp` (Claude browser, Google Calendar, Gmail, Google Drive), `sample` (images), `user`
 - **Ops Guru (retired):** `db`, `user`
-- **Paint Guru (suite):** `db`, `user`, `mcp` (Asana: `create_tasks`, `update_tasks`, `get_task`; Housecall Pro local: `list_job_line_items`, `bulk_update_job_line_items`; Google Drive: `create_file` for partner paperwork folders)
+- **Paint Guru (suite):** `db`, `user`, `mcp` (Asana: `create_tasks`, `update_tasks`, `get_task`; Housecall Pro local: `list_job_line_items`, `bulk_update_job_line_items`; Google Drive: `create_file` for partner paperwork folders, `search_files` to find job photo folders)
 
 ## Guru session rules (decided Dec 2, 2026)
 
@@ -60,7 +60,8 @@ Subcontractor crew profiles at `#ops-partners` (tab beside the job board; source
 - Ready to schedule = Active and every document On file (COI not expired). The future schedule only offers a job to partners who can produce its product.
 - Paperwork files: Google Drive "Trusted Industry Partners" (folder `1ElEprGRkzWF5JKUJfCGbnbrrWRQ5PZRW`), one subfolder per partner. New partners get a folder automatically.
 - Asana: "Create paperwork checklist" makes `<name>: partner paperwork` in Frisco Operations (This Week) with a subtask per missing document. Setting a document On file closes its subtask.
-- Job board: crew offers suggest partner names and warn when an offered partner is missing paperwork; each profile lists the jobs it was offered.
+- Job board crew offers: pick the crew from a dropdown of partners (sorted by who can do the job type and has paperwork complete; "Other" for anyone else), with a warning when paperwork is missing. Each profile lists the jobs it was offered.
+- Discord offer (Dec 11): job type, package, products and a Drive photos link live on the job (defaulted from the Housecall Pro scope line). "Copy offer" on each offer row copies the Discord template (customer, address, job type, start date and length, labor offer, package, products, PM, scope, photos link, pay terms, accept/decline). "Find job photos in Drive" locates the Estimate Guru photo folder (Google Drive `search_files`).
 - Seeded from the Sub Paperwork Tracker sheet (6 subs). The Morning Run still reads the sheet; switching it to `ops_partners` is the next step.
 
 ## Working rules
