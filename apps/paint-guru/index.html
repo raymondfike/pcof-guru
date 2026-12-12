@@ -2855,9 +2855,11 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     if (!c) { S.loaded = true; S.readOnly = true; return; }
     S.unsub = c.onSnapshot(snap => {
       S.jobs.clear(); snap.docs.forEach(d => S.jobs.set(d.id, Object.assign(clone(d.data()), { id: d.id })));
-      const first = !S.loaded; S.loaded = true; render(); if (first) pollInbox();
+      const first = !S.loaded; S.loaded = true; render(); if (first) { pollInbox(); if (S.evDocs) applyEvents(S.evDocs); }
       if (S.openId) { const a = document.activeElement, dr = drawer(); if (!(a && dr && dr.contains(a) && a.matches("input,textarea,select"))) detail(); }
     }, e => { console.warn("Ops Guru data error", e); S.loaded = true; render(); toast("Couldn't load jobs. Reload to try again.", true); });
+    const ce = PCOF.collection("events");
+    if (ce) S.unsubE = ce.where("kind", "==", "sold-package").onSnapshot(snap => { S.evDocs = snap.docs; applyEvents(snap.docs); }, () => {});
     // Trusted Industry Partners (Dec 11, 2026): names for the crew-offer box and a paperwork warning.
     const cp = PCOF.collection("ops_partners");
     if (cp) S.unsubP = cp.onSnapshot(snap => {
@@ -2978,6 +2980,19 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
   const plOf = r => { let p = r && r.payload; if (typeof p === "string") { try { p = JSON.parse(p); } catch (e) { p = null; } } return p && typeof p === "object" ? p : null; };
   const norm = s => String(s || "").toLowerCase().replace(/\(gc\)/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   const street = a => norm(String(a || "").split(",")[0]).replace(/\b(drive|dr|lane|ln|street|st|road|rd|court|ct|circle|cir|way|wy|avenue|ave|boulevard|blvd|trail|trl|parkway|pkwy)\b/g, "").replace(/\s+/g, " ").trim();
+  /* Sold-package events (Dec 12, 2026): in the Lovable app Estimate Guru and Ops Guru share one database, and
+   * Estimate Guru posts events/sold-<estimateId>-<packageId> when a package is sold. Apply each unprocessed one. */
+  let evBusy = false;
+  async function applyEvents(docs) {
+    if (evBusy || S.readOnly || !S.loaded) return; evBusy = true;
+    try {
+      for (const d of docs) {
+        const e = d.data(); if (!e || e.kind !== "sold-package" || e.processed) continue;
+        const ok = await applySold(e.payload);
+        if (ok) { try { await PCOF.collection("events").doc(d.id).set(Object.assign({}, e, { processed: true, processedAt: new Date().toISOString(), result: ok === true ? "applied" : "skipped" })); } catch (x) {} }
+      }
+    } finally { evBusy = false; }
+  }
   function startInbox() {
     if (IN.timer) return;
     IN.timer = setInterval(pollInbox, 60000);
@@ -3583,6 +3598,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     unmount() {
       if (S.unsub) { try { S.unsub(); } catch (e) {} }
       if (S.unsubP) { try { S.unsubP(); } catch (e) {} }
+      if (S.unsubE) { try { S.unsubE(); } catch (e) {} } S.unsubE = null;
       S.unsub = null; S.unsubP = null; S.subscribed = false; S.openId = null; S.root = null; stopInbox();
       if (S.keyH) document.removeEventListener("keydown", S.keyH);
       removeChrome();

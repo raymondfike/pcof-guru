@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Copy the Guru apps into the Lovable app (repo raymondfike/pcof-process-map) as public/guru-apps/*.html.
+
+Each copy gets one script right after <head> that hands the page the Lovable Guru bridge
+(window.parent.__guruBridge.claude, see src/lib/guru-bridge.ts in the Lovable repo), so the unchanged app code
+reads and writes Lovable Cloud instead of the Claude artifact database. Links between the apps are pointed at
+the Lovable routes (/gurus/estimate, /gurus/paint) instead of the claude.ai artifact links.
+
+Usage: python3 tools/export-to-lovable.py [/path/to/pcof-process-map]   (default: ../pcof-process-map next to this repo)
+Run after any change to apps/estimate-guru/index.html or apps/paint-guru/index.html, then commit and push the Lovable repo.
+"""
+import pathlib, sys
+root = pathlib.Path(__file__).resolve().parents[1]
+dest = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root.parent / "pcof-process-map"
+out = dest / "public" / "guru-apps"
+out.mkdir(parents=True, exist_ok=True)
+SHIM = ('<script>/* Lovable Guru bridge (tools/export-to-lovable.py) */(function(){try{var b=window.parent&&window.parent!==window&&window.parent.__guruBridge;'
+        'if(b&&b.claude)window.claude=b.claude;}catch(e){}})();</script>')
+LINKS = {"https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E": "/gurus/estimate",
+         "https://claude.ai/code/artifact/f7c4f25d-3f24-4d4c-b7e9-3d8314c04801": "/gurus/estimate",
+         "https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae": "/gurus/paint"}
+for src, name in [("apps/estimate-guru/index.html", "estimate-guru.html"), ("apps/paint-guru/index.html", "paint-guru.html")]:
+    html = (root / src).read_text()
+    assert html.count("<head>") >= 1, src
+    html = html.replace("<head>", "<head>" + SHIM, 1)
+    for a, b in LINKS.items():
+        html = html.replace(a, b)
+    (out / name).write_text(html)
+    print("wrote", out / name, len(html), "bytes")

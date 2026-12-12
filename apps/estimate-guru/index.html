@@ -787,7 +787,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 86 — published Dec 12, 2026 (Sold packages go to Ops Guru right away)">v86</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 87 — published Dec 12, 2026 (Sold packages also post a shared-database event for the Lovable app)">v87</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -5401,6 +5401,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     if (inboxBusy) { inboxT = setTimeout(flushInbox, 3000); return; }
     var ids = Object.keys(inboxQ); if (!ids.length) return;
     if (!state || !state.id || dirty) { inboxT = setTimeout(flushInbox, 3000); return; }   // wait until the estimate is saved (it needs an id)
+    // Dec 12, 2026: also post a "sold-package" event to the shared database. In the Lovable app every Guru shares
+    // one database, so Ops Guru picks this up instantly; in the Claude artifact it is a harmless local record.
+    if (db) { for (var e = 0; e < ids.length; e++) { var pe = state.packages.filter(function(x){ return x.id === ids[e]; })[0];
+      if (pe && isSold(pe) && pe.sold) { try { await db.collection('events').doc('sold-' + state.id + '-' + pe.id).set({ kind: 'sold-package', at: new Date().toISOString(), processed: false, payload: opsPayload(pe) }); } catch(err){} } } }
     var mcp = await getPhotoMcp(); if (!mcp) { inboxQ = {}; return; }                     // no connectors here: the hourly sync covers it
     inboxBusy = true; inboxQ = {};
     var failed = [];

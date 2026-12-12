@@ -64,6 +64,7 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
 - v84: Materials sheen is a real dropdown (package default / sheens / Other… with a text box), like Supplier.
 - v85: Send interior rooms to a Popcorn package (see below).
 - v86: sold packages go to Ops Guru through the Drive inbox (see below).
+- v87: sold packages also post a shared-database event (instant in the Lovable app).
 
 ## Ops Guru · Calendar (Dec 12, 2026)
 
@@ -74,6 +75,24 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
   - Red: Needs crew (start within 7 days, no crew accepted); Order materials (within 5 days, not ordered); Past finish date while the job is still before Closeout.
   - Amber: Colors not confirmed within 7 days; Materials not on site within 2 days; Crew paperwork missing (the accepted crew's Trusted Industry Partner profile is incomplete); No job length; Final walk-through not signed; Collect final payment; Open callbacks.
 - Open callbacks with a date show as 🔧 on that day. Active jobs with no start date are listed under "Unscheduled".
+
+## Lovable migration, phase 1 (Dec 12, 2026)
+
+Lovable project: **PCOF Process Map** (`c8a5543a-35d3-4394-a6b2-4fffd23af113`), synced both ways with GitHub **raymondfike/pcof-process-map** (branch `main`). Claude edits that repo and pushes; Lovable picks up the pushes. Database changes go through Lovable's AI (repo rule), and API keys go in Lovable Secrets.
+
+- **Shared database:** `public.guru_docs (collection, id, data jsonb, version, …)`.
+  - Access: approved team members only (`is_approved_member()`); no anonymous access.
+  - Realtime is on, and a trigger bumps `version` on every update (migrations 0002/0003, made by Lovable).
+  - Every Guru collection lives here, so all apps share one live database.
+- **Bridge:** `src/lib/guru-bridge.ts` in the Lovable repo.
+  - Gives the unchanged Guru apps `window.claude.use('db' | 'user')`, with the same document API as Claude artifacts (collection/doc/get/set/update/delete/onSnapshot/where/orderBy/limit).
+  - `isOwner()` is true for raymond@paintcorps.com and raymond.fike@gmail.com.
+  - `mcp`, `sample` and `downloads` resolve null for now; the pages already handle that.
+  - Unit tests: `src/lib/guru-bridge.test.ts`.
+- **Pages:** `/gurus/estimate` and `/gurus/paint` (route `src/routes/gurus/$app.tsx`) show `public/guru-apps/*.html` in a same-origin frame for approved members. The Process Map header links to both.
+- **Export:** after changing either app here, run `python3 tools/export-to-lovable.py ../pcof-process-map`, then commit and push that repo. The export adds the bridge script and points the cross-links at the Lovable routes.
+- **Sold → Ops:** Estimate Guru v87 posts `events/sold-<estimateId>-<packageId>` (`kind: "sold-package"`) when a package is sold or changes. Ops Guru applies unprocessed events with `applySold` and marks them `processed`. This is instant in Lovable. In the Claude artifacts the event list stays local and unused, and the Drive inbox and hourly sync carry on.
+- **Next:** import the current Claude data (estimates, jobs, partners, Sales/Budget/CoS records) into `guru_docs`, load the ZZTEST data, run Test Guru in Lovable, then wire Housecall Pro, Asana and photo storage through Lovable server functions.
 
 ## Test Guru and the ZZTEST test set (Dec 12, 2026)
 
