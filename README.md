@@ -4,6 +4,8 @@ Source for the Paint Guru suite that runs PAINT CORPS of Frisco (called "PCOF Gu
 
 Start here for the big picture: **[Paint Guru – Master Index](https://claude.ai/artifact/TbkyVnXtuSU45KSjHyUMZ4)** (where everything lives, what runs when, open items).
 
+Project docs (Paint Corps Project on claude.ai): current reference docs are `claude/ow-interior-rates.md`, `claude/popcorn-labor-hours-research.md`, `claude/dfw-painting-market-data.md` and `claude/local-file-reference.md`. Older handoffs and audits were moved to `archive/` on Dec 12, 2026 and are marked out of date; this README and the Master Index are the current source.
+
 ## What's in here
 
 | Path | What it is | Live app |
@@ -93,14 +95,12 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 
 - Process Map (Lovable): database and sign-in built; the map screen is waiting on Lovable credits. See `apps/process-map/STATUS.md`.
 
-
 - Chief of Staff phase 2: Ops Guru is done (Dec 3). Next: the same sign-off link for the other Gurus.
 
 - Done Dec 11, 2026: the sold-job sync now copies `package.sold` (price, option, products, labor $) into the Ops job's `source.sold`, and the Dec 3 duplicate guard is live.
 
-- Data-ownership build-out (see `docs/data-ownership.md`): nightly HCP sync and read-only HCP fields in Ops Guru are live (Dec 4). Still to build: manual "Send to Housecall Pro" in Estimate Guru and "Send job cost to Housecall Pro" in Ops Guru; Morning Run should read `hcp_sync_log` exceptions (task edit pending approval).
+- Data-ownership build-out (see `docs/data-ownership.md`): nightly HCP sync, read-only HCP fields in Ops Guru, "Send to Housecall Pro" in Estimate Guru (v70) and "Send job cost to Housecall Pro" in Ops Guru are built. Still open: the Morning Run should read `hcp_sync_log` exceptions (task edit needs Ray's approval).
 - Estimate Guru's public link is pinned to an old version and the artifact is public (its saved estimates hold customer details). Ray to set it private, or move the public link forward, from the Share menu.
-
 
 ### Dec 4, 2026: manual push buttons
 Estimate Guru "Send to Housecall Pro" (v70) and Ops Guru "Send job cost to Housecall Pro" are built. Desktop app on the PC only. See docs/data-ownership.md.
