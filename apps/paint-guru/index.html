@@ -2853,7 +2853,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     if (!c) { S.loaded = true; S.readOnly = true; return; }
     S.unsub = c.onSnapshot(snap => {
       S.jobs.clear(); snap.docs.forEach(d => S.jobs.set(d.id, Object.assign(clone(d.data()), { id: d.id })));
-      S.loaded = true; render();
+      const first = !S.loaded; S.loaded = true; render(); if (first) pollInbox();
       if (S.openId) { const a = document.activeElement, dr = drawer(); if (!(a && dr && dr.contains(a) && a.matches("input,textarea,select"))) detail(); }
     }, e => { console.warn("Ops Guru data error", e); S.loaded = true; render(); toast("Couldn't load jobs. Reload to try again.", true); });
     // Trusted Industry Partners (Dec 11, 2026): names for the crew-offer box and a paperwork warning.
@@ -2865,7 +2865,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     }, () => {});
     if (!S.mcpAsked) {
       S.mcpAsked = true;
-      Promise.resolve(window.claude && window.claude.use ? window.claude.use("mcp") : null).then(m => { S.mcp = m || null; if (S.openId) { detail(); aRefresh(S.jobs.get(S.openId)); } }).catch(() => {});
+      Promise.resolve(window.claude && window.claude.use ? window.claude.use("mcp") : null).then(m => { S.mcp = m || null; if (S.openId) { detail(); aRefresh(S.jobs.get(S.openId)); } pollInbox(); }).catch(() => {});
     }
   }
   function sync(j) {
@@ -2963,6 +2963,91 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     if (S.openId === j.id) detail();
   }
 
+
+  /* ---------------- Sold jobs from Estimate Guru, real time (Dec 12, 2026) ----------------
+   * Estimate Guru (v86+) drops "sold-<estimateId>-<packageId>-<ms>.json" into the Drive folder
+   * "Paint Guru – Ops inbox (sold jobs)" when a package is marked Sold or a sold package changes.
+   * While Ops Guru is open it reads that folder (on open, every minute, when the tab comes back) and
+   * creates or updates the job, then renames the file "done-…". The hourly sold-job sync stays as the backstop.
+   * Never overwrites what Ray or Stephen typed: existing jobs get source.sold and only empty fields filled.
+   */
+  const INBOX = "1dfeaRiknz1gONcsR1ZLNRtOw0Eppr0N8", GD = "Google Drive";
+  const IN = { busy: false, timer: null, vis: null, last: null };
+  const plOf = r => { let p = r && r.payload; if (typeof p === "string") { try { p = JSON.parse(p); } catch (e) { p = null; } } return p && typeof p === "object" ? p : null; };
+  const norm = s => String(s || "").toLowerCase().replace(/\(gc\)/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const street = a => norm(String(a || "").split(",")[0]).replace(/\b(drive|dr|lane|ln|street|st|road|rd|court|ct|circle|cir|way|wy|avenue|ave|boulevard|blvd|trail|trl|parkway|pkwy)\b/g, "").replace(/\s+/g, " ").trim();
+  function startInbox() {
+    if (IN.timer) return;
+    IN.timer = setInterval(pollInbox, 60000);
+    IN.vis = () => { if (document.visibilityState === "visible") pollInbox(); };
+    document.addEventListener("visibilitychange", IN.vis);
+    setTimeout(pollInbox, 1500);
+  }
+  function stopInbox() { if (IN.timer) clearInterval(IN.timer); IN.timer = null; if (IN.vis) document.removeEventListener("visibilitychange", IN.vis); IN.vis = null; }
+  function textOf(r) {
+    const p = plOf(r); if (p && typeof (p.fileContent || p.content || p.text) === "string") return p.fileContent || p.content || p.text;
+    for (const b of (r && r.content) || []) { if (b && b.type === "text" && typeof b.text === "string") { try { const o = JSON.parse(b.text); if (o && typeof o.fileContent === "string") return o.fileContent; } catch (e) {} if (/^\s*\{/.test(b.text)) return b.text; } }
+    return "";
+  }
+  function findJob(d) {
+    const all = [...S.jobs.values()], est = d.estimateId, pk = d.packageId;
+    const exact = S.jobs.get(`pg-${est}-${pk}`) || all.find(j => j.source && j.source.estimateId === est && j.source.packageId === pk);
+    if (exact) return { j: exact };
+    const linked = all.find(j => j.source && j.source.pgEstimateId === est && (!j.source.packageId || j.source.packageId === pk));
+    if (linked) return { j: linked };
+    // a job backfilled from Housecall Pro for the same customer and street, not linked to any estimate yet
+    const n = norm(d.customer), st = street(d.address);
+    const hcp = all.filter(j => j.source && j.source.app === "hcp" && !j.source.pgEstimateId && !j.source.estimateId && stageOf(j) !== "closed" && stageOf(j) !== "warr"
+      && n && norm(j.customer) === n && (!st || !street(j.address) || street(j.address) === st));
+    if (hcp.length === 1) return { j: hcp[0], link: true };
+    return null;
+  }
+  async function applySold(d) {
+    const c = PCOF.collection("ops_jobs"); if (!c) return false;
+    if (!d || d.kind !== "sold-package" || !/^[A-Za-z0-9_-]+$/.test(d.estimateId || "") || !/^[A-Za-z0-9_-]+$/.test(d.packageId || "")) return "skip";
+    const sold = d.sold && typeof d.sold === "object" ? d.sold : null;
+    const hit = findJob(d), now = new Date().toISOString();
+    let j, msg;
+    if (!hit) {
+      j = { id: `pg-${d.estimateId}-${d.packageId}`, customer: String(d.customer || ""), address: String(d.address || ""), phone: String(d.phone || ""), type: "painting",
+        value: typeof d.value === "number" ? d.value : "", start: "", end: "", pm: "", crewLead: "", scope: String(d.scope || ""), photosUrl: /^https:\/\//.test(d.photosUrl || "") ? d.photosUrl : "",
+        checks: {}, offers: [], materials: [], hardware: [], callbacks: [],
+        source: { app: "paint-guru", estimateId: d.estimateId, packageId: d.packageId, packageName: d.packageName || "", tier: d.tier || null, sold: sold || undefined, via: "inbox" }, created: now, updated: now };
+      msg = `New sold job: ${j.customer || "customer"}`;
+    } else {
+      j = clone(hit.j); const s0 = j.source || {};
+      j.source = Object.assign({}, s0, { sold: sold || s0.sold });
+      if (hit.link) Object.assign(j.source, { pgEstimateId: d.estimateId, packageId: d.packageId, packageName: d.packageName || "", tier: d.tier || null });
+      if ((j.value === "" || j.value == null) && typeof d.value === "number" && !hcpOf(j)) j.value = d.value;
+      ["customer", "address", "phone"].forEach(k => { if (!j[k] && d[k]) j[k] = String(d[k]); });
+      if (!j.photosUrl && /^https:\/\//.test(d.photosUrl || "")) j.photosUrl = d.photosUrl;
+      if (!j.scope || /^From (Paint|Estimate) Guru estimate:/.test(j.scope)) j.scope = String(d.scope || j.scope || "");
+      j.updated = now;
+      const same = JSON.stringify(hit.j.source || {}) === JSON.stringify(j.source) && hit.j.scope === j.scope && hit.j.photosUrl === j.photosUrl && hit.j.value === j.value;
+      if (same) return true;
+      msg = hit.link ? `Linked ${j.customer || "the job"} to its sold estimate` : `Sold details updated: ${j.customer || "job"}`;
+    }
+    if (j.source && j.source.sold === undefined) delete j.source.sold;
+    try { await c.doc(j.id).set(JSON.parse(JSON.stringify(j))); } catch (e) { return false; }
+    S.jobs.set(j.id, j); toast(msg); return true;
+  }
+  async function pollInbox() {
+    if (IN.busy || !S.mcp || S.readOnly || !S.loaded || !PCOF.collection("ops_jobs")) return;
+    IN.busy = true;
+    try {
+      const r = await S.mcp.callTool(GD, "search_files", { query: `parentId = '${INBOX}' and title contains 'sold-' and trashed = false`, pageSize: 50, excludeContentSnippets: true }, { cache: false });
+      const files = ((plOf(r) || {}).files || []).filter(f => f && f.id && /^sold-[A-Za-z0-9_-]+\.json$/.test(f.title || "")).sort((a, b) => String(a.title).localeCompare(String(b.title)));
+      for (const f of files) {
+        let d = null;
+        try { d = JSON.parse(textOf(await S.mcp.callTool(GD, "read_file_content", { fileId: f.id }, { cache: false }))); } catch (e) { d = null; }
+        const ok = d ? await applySold(d) : "skip";
+        if (ok) { try { await S.mcp.callTool(GD, "update_file", { fileId: f.id, title: (ok === "skip" ? "skipped-" : "done-") + f.title }, { cache: false }); } catch (e) {} }
+      }
+      IN.last = new Date();
+      if (files.length) render();
+    } catch (e) { console.warn("Ops inbox", e); }
+    IN.busy = false;
+  }
 
   /* ---------------- Calendar (Dec 12, 2026) ----------------
    * #ops-cal: jobs on a month grid (phone: week list) from start to finish, colored by stage,
@@ -3476,13 +3561,13 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
       ensureChrome();
       S.keyH = e => { if (e.key === "Escape" && S.openId) closeD(); };
       document.addEventListener("keydown", S.keyH);
-      subscribe(); render();
+      subscribe(); render(); startInbox();
     },
     update() { subscribe(); render(); },
     unmount() {
       if (S.unsub) { try { S.unsub(); } catch (e) {} }
       if (S.unsubP) { try { S.unsubP(); } catch (e) {} }
-      S.unsub = null; S.unsubP = null; S.subscribed = false; S.openId = null; S.root = null;
+      S.unsub = null; S.unsubP = null; S.subscribed = false; S.openId = null; S.root = null; stopInbox();
       if (S.keyH) document.removeEventListener("keydown", S.keyH);
       removeChrome();
     }

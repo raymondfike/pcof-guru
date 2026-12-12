@@ -62,6 +62,7 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
 - v83: a GC estimate with no company is titled from the contact/customer name, not just "GC".
 - v84: Materials sheen is a real dropdown (package default / sheens / Other… with a text box), like Supplier.
 - v85: Send interior rooms to a Popcorn package (see below).
+- v86: sold packages go to Ops Guru through the Drive inbox (see below).
 
 ## Ops Guru · Calendar (Dec 12, 2026)
 
@@ -72,6 +73,23 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
   - Red: Needs crew (start within 7 days, no crew accepted); Order materials (within 5 days, not ordered); Past finish date while the job is still before Closeout.
   - Amber: Colors not confirmed within 7 days; Materials not on site within 2 days; Crew paperwork missing (the accepted crew's Trusted Industry Partner profile is incomplete); No job length; Final walk-through not signed; Collect final payment; Open callbacks.
 - Open callbacks with a date show as 🔧 on that day. Active jobs with no start date are listed under "Unscheduled".
+
+## Sold jobs in real time: Estimate Guru → Ops Guru (Dec 12, 2026)
+
+The two apps can't share a database, so a Google Drive folder is the handoff:
+**"Paint Guru – Ops inbox (sold jobs)"** (`1dfeaRiknz1gONcsR1ZLNRtOw0Eppr0N8`, in Ray's My Drive).
+
+- **Estimate Guru (v86):** when `stampSold` sets or changes a package's `sold` (marked Sold, or the price, option or labor changes on a sold package), it waits for the estimate to save, then writes `sold-<estimateId>-<packageId>-<ms>.json` to the inbox (`create_file`, `textContent`). The file holds `{v, kind:"sold-package", estimateId, packageId, packageName, tier, customer, address, phone, email, isGc, value, sold, jobType, pkg, products, photosUrl (the package's Drive photo folder), scope}`. The scope is the sync header line, GC contact, job notes and the full Housecall Pro scope of work. If the write fails, it retries every 60 s.
+- **Ops Guru:** while it is open, it reads the inbox (`search_files` + `read_file_content`) on open, when the job list loads, every 60 s and when the tab comes back into view.
+  - The file's job is matched in this order:
+    1. `pg-<estimateId>-<packageId>` or `source.estimateId` + `packageId`
+    2. `source.pgEstimateId`
+    3. exactly one active Housecall Pro job (`source.app:"hcp"`) with no estimate link and the same customer name and street (street words like Dr/Drive are normalized). It gets linked by setting `pgEstimateId`, `packageId`, `packageName` and `tier`.
+  - Found: `source.sold` is replaced, and only empty customer, address, phone, photos and value fields are filled. A machine-written scope ("From Paint/Estimate Guru estimate:") is refreshed. Anything typed in Ops (offers, laborOffer, dates, checks, HCP fields) is never touched.
+  - Not found: a new `pg-<estimateId>-<packageId>` job is created with the same shape as the hourly sync, plus `photosUrl` and the full scope.
+  - Afterwards the file is renamed `done-…`, or `skipped-…` if unreadable. A toast says what happened.
+- Declarations: Paint Guru's Google Drive tools now include `read_file_content` and `update_file`; Estimate Guru already had `create_file`.
+- The hourly "Estimate Guru → Ops Guru sold-job sync" stays as the backstop, for sold packages saved where connectors aren't available or while Ops Guru isn't open. It uses the same job id and `pgEstimateId` guard, so it doesn't duplicate inbox jobs.
 
 ## Ops Guru · crew offer and estimate link fixes (Dec 12, 2026)
 

@@ -787,7 +787,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 85 — published Dec 12, 2026 (Send interior rooms to a Popcorn package)">v85</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 86 — published Dec 12, 2026 (Sold packages go to Ops Guru right away)">v86</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -5370,9 +5370,51 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
         products: tiered ? tierProduct(p, c.result, t) : '',
         soldAt: (p.sold && p.sold.soldAt) || new Date().toISOString() };
       var o = p.sold || {}, same = ['price', 'listPrice', 'tier', 'name', 'type', 'labor', 'hours', 'products'].every(function(k){ return o[k] === s[k]; });
-      if (!same || !o.soldAt) { p.sold = s; hit = true; }
+      if (!same || !o.soldAt) { p.sold = s; hit = true; queueInbox(p); }
     });
     if (hit) { dirty = true; scheduleSave(); }
+  }
+  // ---------- Dec 12, 2026 (v86): sold package -> Ops Guru in real time ----------
+  // The two apps can't share a database, so a sold (or re-priced sold) package drops a small JSON file into the
+  // Drive folder "Paint Guru – Ops inbox (sold jobs)". Ops Guru reads that folder when it opens and every minute,
+  // and creates or updates the job. The hourly sold-job sync is still the backstop.
+  var OPS_INBOX = '1dfeaRiknz1gONcsR1ZLNRtOw0Eppr0N8';
+  var inboxQ = {}, inboxT = null, inboxBusy = false;
+  function queueInbox(p){ if (!p || !p.id) return; inboxQ[p.id] = 1; clearTimeout(inboxT); inboxT = setTimeout(flushInbox, 2500); }
+  function opsPayload(p){
+    var c = state.customer || {}, g = c.gc || {}, sd = p.sold || {}, isGc = c.type === 'gc';
+    var cust = String(c.name || '').trim() || (isGc && g.company ? g.company + ' (GC)' : '');
+    var addr = (c.site && c.site.address) || c.address || '';
+    var tl = sd.tierLabel || (p.tier ? TIER_LABEL[p.tier] : '') || '';
+    var head = ['From Estimate Guru estimate: ' + (p.name || PKG[p.type].label) + ' package' + (tl ? ', ' + tl + ' tier' : '') + ' (sold).'];
+    if (isGc && (g.contact || g.company || g.email)) head.push('GC contact: ' + [g.contact, g.company, g.email].filter(Boolean).join(', '));
+    var jn = state.jobNotes && String(state.jobNotes.text || '').trim(); if (jn) head.push('Job notes: ' + jn);
+    var sow = ''; try { if (lastCalc[p.id] && lastCalc[p.id].result) sow = hcpScope(p, 'picked', false); } catch(e){ sow = ''; }
+    var fold = state.drive && state.drive.pkgFolders && state.drive.pkgFolders[p.id];
+    return { v: 1, kind: 'sold-package', at: new Date().toISOString(), estimateId: state.id, packageId: p.id, packageName: p.name || '', tier: p.tier || null,
+      customer: cust, address: addr, phone: c.phone || g.phone || '', email: c.email || g.email || '', isGc: isGc,
+      value: typeof sd.price === 'number' ? sd.price : '', sold: sd, jobType: PKG[p.type].label, pkg: tl, products: sd.products || '',
+      photosUrl: fold && /^[A-Za-z0-9_-]+$/.test(fold) ? 'https://drive.google.com/drive/folders/' + fold : '',
+      scope: head.join('\n') + (sow ? '\n\n' + sow : '') };
+  }
+  async function flushInbox(){
+    if (inboxBusy) { inboxT = setTimeout(flushInbox, 3000); return; }
+    var ids = Object.keys(inboxQ); if (!ids.length) return;
+    if (!state || !state.id || dirty) { inboxT = setTimeout(flushInbox, 3000); return; }   // wait until the estimate is saved (it needs an id)
+    var mcp = await getPhotoMcp(); if (!mcp) { inboxQ = {}; return; }                     // no connectors here: the hourly sync covers it
+    inboxBusy = true; inboxQ = {};
+    var failed = [];
+    for (var i = 0; i < ids.length; i++) {
+      var p = state.packages.filter(function(x){ return x.id === ids[i]; })[0];
+      if (!p || !isSold(p) || !p.sold) continue;
+      try {
+        var res = await mcp.callTool(DRIVE, 'create_file', { title: 'sold-' + state.id + '-' + p.id + '-' + Date.now() + '.json', parentId: OPS_INBOX,
+          contentMimeType: 'application/json', disableConversionToGoogleType: true, textContent: JSON.stringify(opsPayload(p)) }, { cache: false });
+        if (!payloadOf(res) || res.isError) failed.push(p.id);
+      } catch(e){ failed.push(p.id); }
+    }
+    inboxBusy = false;
+    if (failed.length) { failed.forEach(function(id){ inboxQ[id] = 1; }); inboxT = setTimeout(flushInbox, 60000); }
   }
   function renderSummaryInner(){
     var s = els.summary; s.innerHTML = '';
