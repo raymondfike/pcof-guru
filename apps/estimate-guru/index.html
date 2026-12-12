@@ -486,6 +486,19 @@
   .ex-list{overflow-anchor:none;}
   @keyframes exFlash{0%{box-shadow:0 0 0 3px var(--red);}100%{box-shadow:0 0 0 0 transparent;}}
   .ex-flash{animation:exFlash 1.6s ease-out;}
+  .ex-popsend{margin:10px 0 4px;}
+  .ex-popsend-list{display:flex; flex-direction:column; gap:2px; margin:6px 0;}
+  .ex-popsend-row{display:flex; align-items:center; gap:10px; min-height:40px; padding:4px 6px; border-radius:8px; cursor:pointer;}
+  .ex-popsend-row:hover{background:rgba(255,255,255,.04);}
+  .ex-popsend-row input{width:20px; height:20px; flex:0 0 20px;}
+  .ex-popsend-nm{font-weight:600; flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .ex-popsend-dim{font-size:12px; opacity:.75; flex:0 0 auto;}
+  .ex-popsend-go{margin-top:10px; min-height:44px;}
+  .ex-popsend-go:disabled{opacity:.5;}
+  .ex-popsend-bar{display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:13px; opacity:.9; margin:4px 0 8px;}
+  .ex-from-int{font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.25); opacity:.8; white-space:nowrap;}
+  .ex-ok{color:#3FB27F; font-weight:600; margin:6px 0;}
+  @media (max-width:520px){ .ex-from-int{display:none;} }
   .ex-off .ex-room-name, .ex-off .ex-row-head strong{text-decoration:line-through; opacity:0.6;}
   .ex-pkg-off{border-style:dashed; opacity:0.75;}
   .ex-cut{flex:none; height:30px; min-width:58px; padding:0 9px; border-radius:999px; border:1px solid var(--sky); background:rgba(127,183,255,0.12); color:var(--sky); font-size:0.68rem; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; cursor:pointer;}
@@ -774,7 +787,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 84 — published Dec 12, 2026 (Materials sheen is a real dropdown, with Other… for anything else)">v84</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 85 — published Dec 12, 2026 (Send interior rooms to a Popcorn package)">v85</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -3597,6 +3610,80 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     b.addEventListener('click', function(){ r.cut = !r.cut ? 'open' : r.cut === 'open' ? 'tight' : undefined; if (!r.cut) delete r.cut; lab(); changed(); });
     return b;
   }
+  // ---------- Dec 12, 2026 (v85): interior rooms -> popcorn package ----------
+  // Measure once for paint, push L x W into a Popcorn package. Linked rooms (fromPkg/fromRoom) update in place when sent again.
+  var popSendMsg = {}, popSendOpen = {};
+  function popRoomsFor(dest, src){ return (dest.rooms || []).filter(function(x){ return x.fromPkg === src.id; }); }
+  function sendRooms(src, rooms, dest, ceilOff){
+    var added = 0, updated = 0;
+    rooms.forEach(function(r){
+      var hit = (dest.rooms || []).filter(function(x){ return x.fromPkg === src.id && x.fromRoom === r.id; })[0];
+      if (hit) { hit.name = r.name; hit.l = r.l; hit.w = r.w; updated++; }
+      else { dest.rooms.push({ id: nid(), name: r.name, l: r.l, w: r.w, fromPkg: src.id, fromRoom: r.id }); added++; }
+      if (ceilOff) { r.c.ceilings = 0; if (r.pr) r.pr.ceilings = 0; }
+    });
+    return { added: added, updated: updated };
+  }
+  function sendToPopcorn(p, redraw){
+    var box = h('div', { class: 'ex-popsend' });
+    var inner = h('div');
+    var d = details('🔁 Send rooms to Popcorn', [inner], false);
+    box.appendChild(d);
+    function fill(){
+      inner.innerHTML = '';
+      var pops = state.packages.filter(function(q){ return q.type === 'popcorn'; });
+      var rooms = p.rooms.filter(function(r){ return !r.off && n(r.l) && n(r.w); });
+      if (popSendMsg[p.id]) inner.appendChild(h('div', { class: 'ex-ok', text: popSendMsg[p.id] }));
+      if (!rooms.length) { inner.appendChild(h('p', { class: 'ex-help', text: 'Add rooms with length and width above, then send them here — the popcorn package gets the same names and ceiling sizes.' })); return; }
+      var pick = {}; rooms.forEach(function(r){ if (!r.id) r.id = nid(); pick[r.id] = true; });
+      var dest = { v: pops.length ? pops[0].id : '__new' }, opt = { ceilOff: true };
+      inner.appendChild(h('p', { class: 'ex-help', text: 'Pick the rooms with popcorn ceilings. Their names and L × W go to the popcorn package; sending again updates them there instead of adding them twice.' }));
+      var btn = h('button', { type: 'button', class: 'ex-btn ex-primary ex-popsend-go' });
+      function upd(){ var k = rooms.filter(function(r){ return pick[r.id]; }).length; btn.textContent = 'Send ' + k + ' room' + (k === 1 ? '' : 's') + ' to Popcorn'; btn.disabled = !k; }
+      var listEl = h('div', { class: 'ex-popsend-list' });
+      rooms.forEach(function(r){
+        var linked = pops.some(function(q){ return popRoomsFor(q, p).some(function(x){ return x.fromRoom === r.id; }); });
+        var cb = h('input', { type: 'checkbox', 'aria-label': 'Send ' + r.name });
+        cb.checked = true; cb.addEventListener('change', function(){ pick[r.id] = cb.checked; upd(); });
+        listEl.appendChild(h('label', { class: 'ex-popsend-row' }, [cb, h('span', { class: 'ex-popsend-nm', text: r.name || 'Room' }),
+          h('span', { class: 'ex-popsend-dim', text: n(r.l) + ' × ' + n(r.w) + ' ft · ' + Math.round(n(r.l) * n(r.w)) + ' sq ft' + (linked ? ' · in popcorn' : '') })]));
+      });
+      inner.appendChild(listEl);
+      inner.appendChild(h('button', { type: 'button', class: 'ex-link', text: 'All / none', onclick: function(){ var all = rooms.every(function(r){ return pick[r.id]; }); rooms.forEach(function(r){ pick[r.id] = !all; }); listEl.querySelectorAll('input').forEach(function(c){ c.checked = !all; }); upd(); } }));
+      var ds = h('select', { class: 'ex-in ex-sel', 'aria-label': 'Popcorn package' }, pops.map(function(q){ return h('option', { value: q.id, text: q.name + ' (' + (q.rooms || []).length + ' rooms)' }); }).concat([h('option', { value: '__new', text: '+ New popcorn package' })]));
+      ds.value = dest.v; ds.addEventListener('change', function(){ dest.v = ds.value; });
+      inner.appendChild(h('label', { class: 'ex-field' }, [h('span', { class: 'ex-fl', text: 'Send to' }), ds]));
+      inner.appendChild(toggle('Stop painting these ceilings in this interior package (the popcorn package paints them)', opt, 'ceilOff'));
+      btn.addEventListener('click', function(){
+        var sel = rooms.filter(function(r){ return pick[r.id]; }); if (!sel.length) return;
+        var dp = state.packages.filter(function(q){ return q.id === dest.v; })[0];
+        if (!dp) { dp = newPkg('popcorn'); if (pops.length) dp.name += ' ' + (pops.length + 1); state.packages.push(dp); }
+        var res = sendRooms(p, sel, dp, opt.ceilOff);
+        popSendMsg[p.id] = '✓ ' + [res.added ? res.added + ' added' : '', res.updated ? res.updated + ' updated' : ''].filter(Boolean).join(', ') + ' in ' + dp.name + (opt.ceilOff ? '; ceilings here set to not painted' : '') + '.';
+        popSendOpen[p.id] = true; dp.open = true; dirty = true; render(); scheduleSave();
+        var el = els.pkgCards && els.pkgCards[dp.id]; if (el) { el.classList.remove('ex-flash'); void el.offsetWidth; el.classList.add('ex-flash'); }
+      });
+      upd();
+      inner.appendChild(btn);
+    }
+    d.addEventListener('toggle', function(){ if (d.open) fill(); else delete popSendMsg[p.id]; });
+    if (popSendOpen[p.id]) { delete popSendOpen[p.id]; d.open = true; }
+    return box;
+  }
+  function popcornLinkBar(p, redraw){ // in the popcorn package: refresh linked rooms from their interior rooms
+    var linked = p.rooms.filter(function(r){ return r.fromPkg; });
+    if (!linked.length) return null;
+    var stale = 0, gone = 0;
+    linked.forEach(function(r){ var src = state.packages.filter(function(q){ return q.id === r.fromPkg; })[0], sr = src && (src.rooms || []).filter(function(x){ return x.id === r.fromRoom; })[0];
+      if (!sr) gone++; else if (sr.name !== r.name || String(sr.l) !== String(r.l) || String(sr.w) !== String(r.w)) stale++; });
+    var kids = [h('span', { text: linked.length + ' room' + (linked.length === 1 ? '' : 's') + ' came from Interior' + (stale ? ' · ' + stale + ' changed there since' : ' · up to date') + (gone ? ' · ' + gone + ' no longer in Interior' : '') })];
+    if (stale) kids.push(h('button', { type: 'button', class: 'ex-link', text: 'Update from Interior', onclick: function(){
+      linked.forEach(function(r){ var src = state.packages.filter(function(q){ return q.id === r.fromPkg; })[0], sr = src && (src.rooms || []).filter(function(x){ return x.id === r.fromRoom; })[0];
+        if (sr) { var old = r.name; r.name = sr.name; r.l = sr.l; r.w = sr.w; if (old !== r.name) renamePhotos(p, r, old); } });
+      redraw(); changed(); render(); } }));
+    return h('div', { class: 'ex-popsend-bar' }, kids);
+  }
+
   function editInterior(p, body){
     if (p.defaults && p.defaults.windows == null) p.defaults.windows = 1;
     if (p.types && !p.types.windows) p.types.windows = 'standard';
@@ -3664,6 +3751,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     body.appendChild(h('p', { class: 'ex-help', text: 'Each surface has two halves: tap Primer (left) and Top (right) separately — each cycles — → 1× → 2×. Top — means the surface is not painted.' }));
     body.appendChild(list);
     body.appendChild(presets);
+    body.appendChild(sendToPopcorn(p, drawRooms));
     // defaults for new rooms + apply all
     var defBox = h('div', { class: 'ex-coats' });
     if (!p.defaultsPr) p.defaultsPr = {};
@@ -3980,12 +4068,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
         nm.addEventListener('input', function(){ var old = r.name; r.name = nm.value; renamePhotos(p, r, old); changed(); refreshStrips(); });
         var pcard = h('div', { class: 'ex-row-card' + (r.off ? ' ex-off' : '') });
         list.appendChild(pcard);
-        [h('div', { class: 'ex-row-head' }, [nm, scopePill(r, function(off){ pcard.classList.toggle('ex-off', off); }, r.name), h('button', { type: 'button', class: 'ex-x', text: '×', 'aria-label': 'Remove', onclick: function(){ p.rooms.splice(i, 1); draw(); changed(); refreshStrips(); } })]),
+        [h('div', { class: 'ex-row-head' }, [nm, r.fromPkg ? h('span', { class: 'ex-from-int', title: 'Sent from the interior package', text: 'from Interior' }) : null, scopePill(r, function(off){ pcard.classList.toggle('ex-off', off); }, r.name), h('button', { type: 'button', class: 'ex-x', text: '×', 'aria-label': 'Remove', onclick: function(){ p.rooms.splice(i, 1); draw(); changed(); refreshStrips(); } })]),
           h('div', { class: 'ex-dims' }, [numField('L', r, 'l', { small: true, unit: 'ft', pad: 'len', aria: r.name + ' length' }), numField('W', r, 'w', { small: true, unit: 'ft', pad: 'len', aria: r.name + ' width' })]), photoRow(p, r)].forEach(function(x){ pcard.appendChild(x); });
       });
     }
     draw();
     body.appendChild(h('div', { class: 'ex-sec-t', text: 'Ceilings' }));
+    var lb = popcornLinkBar(p, draw); if (lb) body.appendChild(lb);
     body.appendChild(list);
     body.appendChild(h('div', { class: 'ex-chips' }, ROOM_PRESETS.filter(function(r){ return r[0] !== 'Staircase'; }).slice(0, 12).map(function(pr){
       return h('button', { type: 'button', class: 'ex-chip', text: '+ ' + pr[0], onclick: function(){ p.rooms.push({ name: pr[0], l: pr[1], w: pr[2] }); draw(); changed(); } });
