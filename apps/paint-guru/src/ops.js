@@ -6,6 +6,7 @@
  * Asana: via the mcp capability (Asana: create_tasks, update_tasks, get_task). A step sent to Asana is linked in job.asana[stepId];
  *        ticking the step here closes that Asana task, unticking reopens it.
  * Job shape: {id, customer, address, phone, type: painting|decom, value, days, start, end, pm, crewLead, hcpUrl, asanaUrl, scope,
+ *             jobType, pkg, products, photosUrl, laborOffer (Dec 11, 2026; defaults: source.sold from Estimate Guru, else the HCP scope line),
  *             checks:{stepId:true}, offers:[{crew,pay,sent,status}], materials:[{item,unit,ordered,final}], hardware:[{item,loc,qty,ret}],
  *             callbacks:[{date,issue,done}], finalWalk, asana:{stepId:{gid,who,created}}, source:{app,estimateId,packageId,...}, created, updated}
  */
@@ -305,23 +306,39 @@
   // Crew offer (Dec 11, 2026): pick a Trusted Industry Partner; details default from the Housecall Pro scope line
   // ("Best Interior Package - Emerald Acrylic & Emerald Urethane") until set on the job.
   const JOB_TYPES = (window.PCOF_TIP && window.PCOF_TIP.products) || [["interior", "Interior painting"], ["exterior", "Exterior painting"], ["cabinets", "Cabinet refinishing"]];
+  const soldOf = j => (j.source && j.source.sold) || null;
   function guess(j) {
-    const t = String(j.scope || ""), g = {};
+    const t = String(j.scope || ""), g = {}, so = soldOf(j);
+    if (so) {   // the sold option from Estimate Guru, copied in by the hourly sold-job sync
+      if (so.tierLabel) g.pkg = so.tierLabel; if (so.products) g.products = so.products;
+      g.jobType = { interior: "interior", exterior: "exterior", cabinets: "cabinets", popcorn: "popcorn", epoxy: "epoxy", repairs: "repairs", limewash: "limewash" }[so.type] || "";
+      if (g.jobType) return g;
+    }
     const m = /(Basic|Better|Best)\s+(Interior|Exterior|Cabinet|Popcorn|Epoxy|Lime ?wash)\w*\s+Package\s*-\s*([^\n]+)/i.exec(t);
     if (m) { g.pkg = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(); g.products = m[3].trim(); g.jobType = { interior: "interior", exterior: "exterior", cabinet: "cabinets", popcorn: "popcorn", epoxy: "epoxy" }[m[2].toLowerCase()] || (/lime/i.test(m[2]) ? "limewash" : ""); }
     else if (/cabinet/i.test(t)) g.jobType = "cabinets"; else if (/interior/i.test(t)) g.jobType = "interior"; else if (/exterior|siding|fence|pergola|deck/i.test(t)) g.jobType = /fence|pergola|deck|stain/i.test(t) ? "fence" : "exterior";
     return g;
   }
   const od = (j, k) => j[k] || guess(j)[k] || "";
+  // Labor offer: the sub labor $ the sold option was priced with (Estimate Guru), editable on the job; each crew offer can differ.
+  const soldLabor = j => { const so = soldOf(j); return so && so.labor > 0 ? so.labor : ""; };
+  const laborOf = j => j.laborOffer !== undefined && j.laborOffer !== "" ? j.laborOffer : soldLabor(j);
   function offerDetails(j) {
     const g = guess(j), sel = (k, list) => list.map(([v, n]) => `<option value="${esc(v)}"${od(j, k) === v ? " selected" : ""}>${esc(n)}</option>`).join("");
     const hint = k => !j[k] && g[k] ? ' title="Filled in from the Housecall Pro scope. Change it if needed."' : "";
     return `<div class="fgrid ops-offer-f">
       <label class="f">Job type<select data-f="jobType"${hint("jobType")}><option value="">Pick one</option>${sel("jobType", JOB_TYPES)}</select></label>
       <label class="f">Package<select data-f="pkg"${hint("pkg")}><option value="">Pick one</option>${sel("pkg", [["Basic", "Basic"], ["Better", "Better"], ["Best", "Best"]])}</select></label>
+      <label class="f">Labor offer ($)<input data-f="laborOffer" type="number" min="0" step="1" value="${esc(laborOf(j))}" placeholder="${soldLabor(j) ? "" : "Not in the sold estimate"}">${laborNote(j)}</label>
       <label class="f wide">Products<input data-f="products" value="${esc(od(j, "products"))}" placeholder="Emerald Acrylic & Emerald Urethane"${hint("products")}></label>
       <label class="f wide">Job photos (Drive folder link)<input data-f="photosUrl" type="url" placeholder="https://drive.google.com/…" value="${esc(j.photosUrl || "")}">${/^https:\/\//.test(j.photosUrl || "") ? `<a href="${esc(j.photosUrl)}" target="_blank" rel="noopener">Open photos</a>` : ""}</label>
     </div>`;
+  }
+  function laborNote(j) {
+    const so = soldOf(j), sl = soldLabor(j);
+    if (!sl) return `<small class="ops-hint">${j.source && j.source.app === "hcp" ? "This job came from Housecall Pro, so there's no estimate labor. Type the offer." : "Fills in once the sold estimate is synced."}</small>`;
+    const base = `${money(sl)}${so.tierLabel ? " · " + esc(so.tierLabel) : ""}${so.hours ? " · " + so.hours + " hrs" : ""}`;
+    return `<small class="ops-hint">${j.laborOffer !== undefined && j.laborOffer !== "" && Number(j.laborOffer) !== sl ? `Edited (estimate: ${base}). <button class="ops-linkbtn" type="button" data-act="laborReset">Use estimate</button>` : `From the sold estimate: ${base}`}</small>`;
   }
   function crewPick(j, o, i) {
     const jt = od(j, "jobType"), lc = v => String(v || "").trim().toLowerCase();
@@ -347,7 +364,7 @@
         `**Address:** ${j.address || "TBD"}`,
         `**Job Type:** ${jt || "TBD"}`,
         `**Project Start Date:** ${dates}`,
-        `**Labor offer is:** ${o.pay || o.pay === 0 ? money(o.pay) : "TBD"}`,
+        `**Labor offer is:** ${o.pay || o.pay === 0 ? money(o.pay) : laborOf(j) ? money(laborOf(j)) : "TBD"}`,
         `**Package choice:** ${od(j, "pkg") || "TBD"}`,
         `**Products:** ${od(j, "products") || "TBD"} (Sherwin-Williams unless noted)`,
         j.pm ? `**Production manager:** ${j.pm}` : null,
@@ -508,7 +525,7 @@
     if (el.dataset.hc === "send") { hcSend(el); return; }
     if (el.dataset.async) { const l = ((S.jobs.get(S.openId) || {}).asana || {})[el.dataset.async]; if (l && l.gid) { el.disabled = true; aClose(l.gid, true); } return; }
     const j0 = S.jobs.get(S.openId); if (!j0) return; const j = clone(j0);
-    if (el.dataset.add) { (j[el.dataset.add] = j[el.dataset.add] || []).push(el.dataset.add === "offers" ? { status: "offered", sent: iso(today()) } : el.dataset.add === "callbacks" ? { date: iso(today()) } : {}); change(j, true); return; }
+    if (el.dataset.add) { (j[el.dataset.add] = j[el.dataset.add] || []).push(el.dataset.add === "offers" ? { status: "offered", sent: iso(today()), pay: laborOf(j) } : el.dataset.add === "callbacks" ? { date: iso(today()) } : {}); change(j, true); return; }
     if (el.dataset.del) { j[el.dataset.del].splice(+el.dataset.i, 1); change(j, true); return; }
     if (el.dataset.copy) {
       const txt = msg(j, el.dataset.copy, el.dataset.i == null ? ((j.offers || []).length - 1) : +el.dataset.i), out = document.getElementById("ops-cp"), label = el.textContent;
@@ -518,6 +535,7 @@
       return;
     }
     if (el.dataset.act === "photos") { findPhotos(j); return; }
+    if (el.dataset.act === "laborReset") { delete j.laborOffer; change(j, true); return; }
     if (el.id === "ops-del") {
       if (el.dataset.arm) { const id = S.openId; closeD(); S.jobs.delete(id); render(); try { await PCOF.collection("ops_jobs").doc(id).delete(); } catch (e) { toast("Couldn't delete that job. Try again.", true); } }
       else { el.dataset.arm = 1; el.textContent = "Tap again to delete for good"; }
@@ -526,7 +544,7 @@
   function onDrawerChange(ev) {
     const el = ev.target, j0 = S.jobs.get(S.openId); if (!j0) return; const j = clone(j0);
     const val = el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value === "" ? "" : Number(el.value)) : el.value;
-    if (el.dataset.f) { j[el.dataset.f] = val; change(j, ["type", "finalWalk", "days", "jobType", "pkg", "products", "photosUrl", "start", "end", "scope", "address", "customer", "pm"].includes(el.dataset.f)); }
+    if (el.dataset.f) { j[el.dataset.f] = val; change(j, ["type", "finalWalk", "days", "jobType", "pkg", "products", "photosUrl", "laborOffer", "start", "end", "scope", "address", "customer", "pm"].includes(el.dataset.f)); }
     else if (el.dataset.c) {
       (j.checks = j.checks || {})[el.dataset.c] = val; change(j, true);
       const l = j.asana && j.asana[el.dataset.c];

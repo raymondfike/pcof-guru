@@ -61,6 +61,7 @@ Subcontractor crew profiles at `#ops-partners` (tab beside the job board; source
 - Paperwork files: Google Drive "Trusted Industry Partners" (folder `1ElEprGRkzWF5JKUJfCGbnbrrWRQ5PZRW`), one subfolder per partner. New partners get a folder automatically.
 - Asana: "Create paperwork checklist" makes `<name>: partner paperwork` in Frisco Operations (This Week) with a subtask per missing document. Setting a document On file closes its subtask.
 - Job board crew offers: pick the crew from a dropdown of partners (sorted by who can do the job type and has paperwork complete; "Other" for anyone else), with a warning when paperwork is missing. Each profile lists the jobs it was offered.
+- Labor offer (Dec 11): defaults to the sold option's sub labor $ from Estimate Guru (`source.sold.labor`, synced hourly), editable on the job (`laborOffer`) and per crew offer; Housecall Pro-backfilled jobs have no estimate labor, so it's typed in.
 - Discord offer (Dec 11): job type, package, products and a Drive photos link live on the job (defaulted from the Housecall Pro scope line). "Copy offer" on each offer row copies the Discord template (customer, address, job type, start date and length, labor offer, package, products, PM, scope, photos link, pay terms, accept/decline). "Find job photos in Drive" locates the Estimate Guru photo folder (Google Drive `search_files`).
 - Seeded from the Sub Paperwork Tracker sheet (6 subs). The Morning Run still reads the sheet; switching it to `ops_partners` is the next step.
 
@@ -86,7 +87,7 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 
 - Chief of Staff phase 2: Ops Guru is done (Dec 3). Next: the same sign-off link for the other Gurus.
 
-- `patches/estimate-guru-save-sold-price.patch`: Estimate Guru saves each Sold package's price, tier and package so Ops Guru can pick up job values. Written Dec 1, 2026; not yet published to the live app.
+- Sold-job sync update (Dec 11, 2026): `scheduled-tasks/paint-guru-to-ops-guru-sync.md` now copies each sold package's `sold` details (price, option, products, labor $) into the Ops job's `source.sold`. Written here; the live scheduled task still runs the old instructions until Ray approves the update (the permission check blocked it). Estimate Guru v81 already saves `package.sold` (this replaces the old save-sold-price patch).
 
 - Paint Guru → Ops Guru sync duplicate guard: written in `scheduled-tasks/paint-guru-to-ops-guru-sync.md` (skip an Estimate Guru estimate already linked to a job via `source.pgEstimateId`/`estimateId`). Not live: updating the scheduled task was blocked by the permission check; Ray to approve or paste it in.
 - Data-ownership build-out (see `docs/data-ownership.md`): nightly HCP sync and read-only HCP fields in Ops Guru are live (Dec 4). Still to build: manual "Send to Housecall Pro" in Estimate Guru and "Send job cost to Housecall Pro" in Ops Guru; Morning Run should read `hcp_sync_log` exceptions (task edit pending approval).

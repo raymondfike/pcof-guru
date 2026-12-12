@@ -773,7 +773,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 80 — published Dec 11, 2026 (cabinet scope quantity summary; Extreme Bond primer)">v80</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 81 — published Dec 11, 2026 (sold packages save price, option, products and labor for Ops Guru)">v81</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -5248,10 +5248,32 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     renderSummaryInner();
     if (fid) { var back = els.summary.querySelector('[data-fid="' + fid + '"]'); if (back) { back.focus(); try { back.setSelectionRange(caret, caret); } catch(e){} } }
   }
+  // Ops Guru hand-off (Dec 11, 2026): each Sold (or Complete) package keeps what it sold for on the estimate - price,
+  // option, products and the sub labor $ for that option (the starting crew labor offer in Ops Guru; editable there).
+  // The hourly "Paint Guru -> Ops Guru sold-job sync" copies p.sold into the Ops job.
+  function stampSold(T){
+    var hit = false;
+    state.packages.forEach(function(p){
+      if (!isSold(p)) { if (p.sold) { delete p.sold; hit = true; } return; }
+      var c = lastCalc[p.id]; if (!c || c.empty || !c.prices) return;
+      var x = c.prices[p.tier] || c.prices.best, raw = x.price || 0, tiered = !!PKG[p.type].tiers, t = tiered ? (p.tier || 'best') : 'best';
+      var share = T.sum.picked > 0 ? raw / T.sum.picked : 0;
+      var s = { price: Math.max(0, Math.round(raw * (1 - (T.disc || 0)) - (T.discAmt || 0) * share)), listPrice: Math.round(raw),
+        tier: tiered ? t : null, tierLabel: tiered ? (TIER_LABEL[t] || 'Best') : null,
+        name: p.name || '', type: p.type, label: PKG[p.type].label,
+        labor: Math.round(x.labor || 0), hours: Math.round(((c.result && c.result.labor_hours) || 0) * 10) / 10,
+        products: tiered ? tierProduct(p, c.result, t) : '',
+        soldAt: (p.sold && p.sold.soldAt) || new Date().toISOString() };
+      var o = p.sold || {}, same = ['price', 'listPrice', 'tier', 'name', 'type', 'labor', 'hours', 'products'].every(function(k){ return o[k] === s[k]; });
+      if (!same || !o.soldAt) { p.sold = s; hit = true; }
+    });
+    if (hit) { dirty = true; scheduleSave(); }
+  }
   function renderSummaryInner(){
     var s = els.summary; s.innerHTML = '';
     s.appendChild(stepHead(3, 'Proposal & scope'));
     var T = totals();
+    try { stampSold(T); } catch(e){}
     els.title.textContent = custTitle() || 'New estimate';
     if (!T.any) { s.appendChild(h('p', { class: 'ex-help', text: 'Your proposal and scope of work build here as you add packages.' })); stickyUpdate(T); return; }
     var priced = state.packages.filter(function(p){ return lastCalc[p.id] && !lastCalc[p.id].empty; });
