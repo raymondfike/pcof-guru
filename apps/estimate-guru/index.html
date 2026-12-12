@@ -773,7 +773,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 82 — published Dec 11, 2026 (open an estimate from a link: #est-&lt;id&gt;)">v82</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 83 — published Dec 11, 2026 (GC estimates without a company keep the customer name in the title)">v83</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -3029,7 +3029,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
   function blankSite(){ return { address: '', contact: '', phone: '', po: '', gate: '' }; }
   function custTitle(c){
     c = c || state.customer;
-    if (c.type === 'gc') { var co = (c.gc && c.gc.company) || 'GC'; var a = c.site && c.site.address; return co + (a ? ' — ' + a : ''); }
+    // Dec 11, 2026: a GC estimate with no company typed no longer saves as just "GC" (Junince Sistrunk's did) - fall back to the contact, then the customer name
+    if (c.type === 'gc') { var g = c.gc || {}, co = String(g.company || g.contact || c.name || '').trim() || 'GC'; var a = (c.site && c.site.address) || c.address; return co + (a ? ' — ' + a : ''); }
     return c.name || '';
   }
   function savedGcs(){
