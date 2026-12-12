@@ -52,6 +52,14 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
 - Ops Guru sign-offs: "+ Asana" or "→ Stephen" on a step creates its Asana task (This Week, linked in `job.asana[stepId]`). Ticking the step in Ops Guru closes that task; unticking reopens it.
 - Email: never sends. VSB staff are tagged and listed first; Rainy Day mail is labelled and archived.
 
+## Estimate Guru recent changes (Dec 11–12, 2026)
+
+- v80: cabinet primer is SW Extreme Bond for every package (STIX removed; $63.34/gal draft price, still 2 coats). Cabinet scope gets a Quantity Summary (pieces, doors by size, glass, drawer fronts, shelves, painted/stained, hardware) and one line per room.
+- v81: sold packages save `p.sold` (price, tier, sub labor $, hours, products), which the hourly sync copies to Ops Guru `source.sold`.
+- v82: `#est-<id>` in the URL opens that saved estimate (used by Ops Guru's "Open estimate").
+- v83: a GC estimate with no company is titled from the contact/customer name, not just "GC".
+- v84: Materials sheen is a real dropdown (package default / sheens / Other… with a text box), like Supplier.
+
 ## Ops Guru · Trusted Industry Partners (Dec 11, 2026)
 
 Subcontractor crew profiles at `#ops-partners` (tab beside the job board; source `apps/paint-guru/src/partners.js` and `partners.css`).
