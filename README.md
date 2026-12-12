@@ -11,6 +11,7 @@ Project docs (Paint Corps Project on claude.ai): current reference docs are `cla
 | Path | What it is | Live app |
 | --- | --- | --- |
 | `apps/paint-guru/index.html` | **Paint Guru**, the umbrella app (was PCOF Guru): Budget, Sales, Chief of Staff and Ops Guru tabs; Estimate Guru and Process Map in the Guru menu (source for the Ops tab in `apps/paint-guru/src/`) | https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae |
+| `tests/` | **Test Guru** data set (`fixtures/zztest-dataset.json`), catalog (`TEST-GURU.md`) and build tools | Test Guru in Paint Guru |
 | `apps/estimate-guru/index.html` | **Estimate Guru** (was Paint Guru, renamed Dec 4, 2026): opens on the estimator; Ask Her (coatings chat) and Reference open as a side panel on that screen; Controls tab for pricing | https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E |
 | `apps/ops-guru/index.html` | Old standalone Ops Guru board (retired Dec 3, 2026; kept for history). Live page is now `apps/ops-guru/moved.html`, pointing to the Ops tab | https://claude.ai/artifact/UWBZ3XeWBPFwjjbqhEPv69 |
 | `docs/data-ownership.md` | Which app owns which fact: Housecall Pro vs the Gurus (decided Dec 4, 2026) | |
@@ -73,6 +74,26 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
   - Red: Needs crew (start within 7 days, no crew accepted); Order materials (within 5 days, not ordered); Past finish date while the job is still before Closeout.
   - Amber: Colors not confirmed within 7 days; Materials not on site within 2 days; Crew paperwork missing (the accepted crew's Trusted Industry Partner profile is incomplete); No job length; Final walk-through not signed; Collect final payment; Open callbacks.
 - Open callbacks with a date show as 🔧 on that day. Active jobs with no start date are listed under "Unscheduled".
+
+## Test Guru and the ZZTEST test set (Dec 12, 2026)
+
+Test Guru (`#test`, PCOF-07) is in the Paint Guru menu. It runs 92 tests across every Guru: core, the Estimate Guru pricing engine (regression and behaviour), pricing against the PCFW bid sheet, OW rates and three real OW quotes, Ops Guru, partners, Sales, Budget, cross-app handoffs, live data health, and Estimate Guru screen tests that run in Claude's browser harness.
+
+- **Data set:** `tests/fixtures/zztest-dataset.json`, also stored in the Paint Corps Project as `tests/zztest-dataset.json`. It is 100% fictitious, and every name and id starts with `ZZTEST` / `zztest`. See `tests/TEST-GURU.md` for the convention, the contents and the full test index.
+- **Build:**
+  - `python3 tests/tools/extract-engine.py` copies the engine from Estimate Guru.
+  - `node tests/tools/build-fixtures.js` recomputes the golden prices.
+  - `python3 tests/tools/inline-testguru.py` inlines the data set, engine copy, `src/testguru.css` and `src/testguru.js` into Paint Guru between the `TESTGURU` markers and adds the menu entry.
+- **Hooks:** modules expose their logic for tests on `window.PCOF_TEST_HOOKS`:
+  - `ops`: stageOf, tags, sync, spanOf, attn, guess, msg, laborOf, findJob, applySold, and `withState(jobs, partners, fn, mcp)`, which swaps in test data and mutes pop-ups.
+  - `sales`: terrOf, estStatus, matchCat, parseCSV, mapHeaders, planMonth.
+  - `budget`: bankCash, bookCash, daysIn.
+- **Collections:** `test_results/{testId}`, `test_bugs/{testId}` (open / queued / accepted / fixed, with fix, aiFix, acceptNote and asanaGid) and `test_runs/{runId}`. Tests write only ZZTEST records elsewhere and delete them; **Clean up test data** removes leftovers.
+- **Bugs:**
+  - **Select fix for execution** queues the bug and adds an Asana task; then ask Claude to "run the queued Test Guru fixes".
+  - **Ask Claude for a fix** uses the `sample` capability (now declared).
+  - **Mark accepted** takes an optional reason.
+  - A passing re-run closes an open or queued bug; accepted bugs stay accepted.
 
 ## Sold jobs in real time: Estimate Guru → Ops Guru (Dec 12, 2026)
 

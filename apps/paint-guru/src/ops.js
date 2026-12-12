@@ -249,7 +249,7 @@
     }
     if (j.source && j.source.sold === undefined) delete j.source.sold;
     try { await c.doc(j.id).set(JSON.parse(JSON.stringify(j))); } catch (e) { return false; }
-    S.jobs.set(j.id, j); toast(msg); return true;
+    S.jobs.set(j.id, j); if (!S.quiet) toast(msg); return true;
   }
   async function pollInbox() {
     if (IN.busy || !S.mcp || S.readOnly || !S.loaded || !PCOF.collection("ops_jobs")) return;
@@ -772,6 +772,20 @@
     if (a.dataset.act === "new") { const dl = document.getElementById("ops-dlg"); if (!PCOF.collection("ops_jobs")) { toast("Saving isn't available in this view.", true); return; } dl.querySelector("form").reset(); dl.showModal(); }
   }
 
+
+  // Test Guru hook (Dec 12, 2026): read-only access to Ops Guru's logic for automated tests.
+  (window.PCOF_TEST_HOOKS = window.PCOF_TEST_HOOKS || {}).ops = {
+    stageOf, tags, sync, spanOf, attn, lvl, guess, msg, laborOf, findJob, applySold, pollInbox, INBOX, STAGES, COLS,
+    async withState(jobs, partners, fn, mcp) {
+      const keepJ = S.jobs, keepP = S.partners, keepL = S.loaded, keepM = S.mcp;
+      if (mcp !== undefined) S.mcp = mcp; S.quiet = true;
+      S.jobs = new Map((jobs || []).map(j => [j.id, clone(j)]));
+      const T = window.PCOF_TIP;
+      S.partners = (partners || []).map(p => ({ id: p.id, name: p.name || "", company: p.company || "", status: p.status, ok: T ? T.complete(p) : true, miss: T ? T.missing(p) : [], products: p.products || {} }));
+      S.loaded = true;
+      try { return await fn(S); } finally { S.jobs = keepJ; S.partners = keepP; S.loaded = keepL; S.mcp = keepM; S.quiet = false; }
+    }
+  };
   PCOF.registerModule({
     id: "ops", code: "PCOF-05", name: "Ops Guru", tagline: "Sold job to warranty: sign-offs, crews, materials, callbacks",
     tokens: ["ops", "ops-cal"], home: "ops",
