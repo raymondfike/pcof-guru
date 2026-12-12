@@ -184,3 +184,10 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 
 ### Dec 4, 2026: manual push buttons
 Estimate Guru "Send to Housecall Pro" (v70) and Ops Guru "Send job cost to Housecall Pro" are built. Desktop app on the PC only. See docs/data-ownership.md.
+
+### Moving real data into Lovable (Dec 12, 2026)
+- **Estimate Guru v88**: Saved → "⬇ Export all Estimate Guru data" downloads one JSON file (estimates, sessions, notes, pricing history/settings, events).
+- **Paint Guru**: Home (owner only) → "⬇ Export all Paint Guru data" downloads one JSON file of every Paint Guru collection (Ops, Partners, Budget, Sales, Chief of Staff, shared metrics, access, Test Guru history).
+- Both buttons are hidden when the apps run inside Lovable (`window.__guruLovable`, set by the bridge shim).
+- **Lovable `/gurus/import`** (owner only, linked as "Import data" in the Guru bar): drop both files, see record counts per collection and how many already exist, tick what to bring over (events and test history are off by default), then import. Records are upserted into `guru_docs` in batches of 100. Unticking "Replace" keeps records already there.
+- Customer data never goes through GitHub: Ray downloads the files and uploads them himself.

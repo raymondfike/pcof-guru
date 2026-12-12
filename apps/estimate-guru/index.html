@@ -486,6 +486,7 @@
   .ex-list{overflow-anchor:none;}
   @keyframes exFlash{0%{box-shadow:0 0 0 3px var(--red);}100%{box-shadow:0 0 0 0 transparent;}}
   .ex-flash{animation:exFlash 1.6s ease-out;}
+  .ex-export-all{display:block;margin:2px 0 10px;min-height:36px;text-align:left;}
   .ex-popsend{margin:10px 0 4px;}
   .ex-popsend-list{display:flex; flex-direction:column; gap:2px; margin:6px 0;}
   .ex-popsend-row{display:flex; align-items:center; gap:10px; min-height:40px; padding:4px 6px; border-radius:8px; cursor:pointer;}
@@ -787,7 +788,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 87 — published Dec 12, 2026 (Sold packages also post a shared-database event for the Lovable app)">v87</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 88 — published Dec 12, 2026 (Export all data for the Lovable move, in Saved)">v88</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -6420,12 +6421,28 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     if (els.calPanel) els.calPanel.hidden = true;
     pnl.hidden = false; drawSaved();
   }
+  // Dec 12, 2026: one-time export of every Estimate Guru collection, for the Lovable Import page (/gurus/import).
+  var EXPORT_COLS = ['estimates', 'sessions', 'notes', 'data/pricing/history', 'data/pricing/settings', 'events'];
+  function readCol(name){ return new Promise(function(res){ var done = false, un = null, t = setTimeout(function(){ if (!done) { done = true; try { un && un(); } catch(e){} res(null); } }, 15000);
+    try { un = db.collection(name).onSnapshot(function(snap){ if (done) return; done = true; clearTimeout(t); setTimeout(function(){ try { un && un(); } catch(e){} }, 0); res(snap.docs.map(function(d){ return { id: d.id, data: d.data() }; })); }, function(){ if (!done) { done = true; clearTimeout(t); res(null); } }); }
+    catch(e){ done = true; clearTimeout(t); res(null); } }); }
+  async function exportAllData(btn){
+    if (!db) return; var label = btn.textContent; btn.disabled = true; btn.textContent = 'Exporting…';
+    var out = { kind: 'paint-guru-export', app: 'estimate-guru', exportedAt: new Date().toISOString(), collections: {} }, n = 0, missed = [];
+    for (var i = 0; i < EXPORT_COLS.length; i++) { var rows = await readCol(EXPORT_COLS[i]); if (rows) { out.collections[EXPORT_COLS[i]] = rows; n += rows.length; } else missed.push(EXPORT_COLS[i]); }
+    var blob = new Blob([JSON.stringify(out)], { type: 'application/json' }), fname = 'estimate-guru-export-' + new Date().toISOString().slice(0, 10) + '.json';
+    var dl = null; try { if (window.claude && window.claude.use) dl = await window.claude.use('downloads'); } catch(e){ dl = null; }
+    try { if (dl) await dl.save({ filename: fname, data: blob }); else { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000); } btn.textContent = '✓ Exported ' + n + ' records' + (missed.length ? ' (couldn’t read: ' + missed.join(', ') + ')' : ''); }
+    catch(e){ btn.textContent = 'Export didn’t download — try again'; }
+    btn.disabled = false; setTimeout(function(){ btn.textContent = label; }, 8000);
+  }
   function drawSaved(){
     var pnl = els.savedPanel;
     if (!pnl || pnl.hidden) return;
     pnl.innerHTML = '';
     pnl.appendChild(h('div', { class: 'ex-sec-t', text: 'Saved estimates' }));
     if (!estCol) { pnl.appendChild(h('p', { class: 'ex-help', text: 'Saving to your account isn’t available in this view.' })); return; }
+    if (!window.__guruLovable) pnl.appendChild(h('button', { type: 'button', class: 'ex-link ex-export-all', text: '⬇ Export all Estimate Guru data (for the Lovable move)', onclick: function(ev){ exportAllData(ev.currentTarget); } }));
     if (svMsg) pnl.appendChild(h('p', { class: 'ex-saved-msg', role: 'status', text: svMsg }));
     var docs = savedSnap && !savedSnap.empty ? savedSnap.docs.filter(function(d){ return !svGone[d.id]; }) : [];
     if (!docs.length) { pnl.appendChild(h('p', { class: 'ex-help', text: 'No saved estimates yet.' })); return; }

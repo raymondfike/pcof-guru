@@ -15,7 +15,7 @@ dest = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root.parent / "pcof-p
 out = dest / "public" / "guru-apps"
 out.mkdir(parents=True, exist_ok=True)
 SHIM = ('<script>/* Lovable Guru bridge (tools/export-to-lovable.py) */(function(){try{var b=window.parent&&window.parent!==window&&window.parent.__guruBridge;'
-        'if(b&&b.claude)window.claude=b.claude;}catch(e){}})();</script>')
+        'if(b&&b.claude){window.claude=b.claude;window.__guruLovable=true;}}catch(e){}})();</script>')
 LINKS = {"https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E": "/gurus/estimate",
          "https://claude.ai/code/artifact/f7c4f25d-3f24-4d4c-b7e9-3d8314c04801": "/gurus/estimate",
          "https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae": "/gurus/paint"}

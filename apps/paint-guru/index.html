@@ -60,6 +60,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
 /* ---- suite home ---- */
 .home h1{font-size:30px;font-weight:800;letter-spacing:-.02em}
 .home .lede{color:var(--muted);max-width:60ch;margin:6px 0 24px}
+.home-export{margin-top:24px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
 .chip{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;text-decoration:none;color:var(--ink);box-shadow:var(--shadow);transition:transform .15s}
 a.chip:hover{transform:translateY(-2px)}
@@ -5789,6 +5790,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     if (!cur) sel.value = "home";
   }
 
+  // Dec 12, 2026: one-time export of every Paint Guru collection, for the Lovable Import page (/gurus/import).
+  const EXPORT_COLS = ["ops_jobs", "ops_partners", "events", "budget_actuals", "budget_cashflow", "budget_collections", "budget_plans", "budget_sync_log", "budget_settings",
+    "cos_briefs", "cos_settings", "sales_calls", "sales_estimates", "sales_leads", "sales_sync_log", "sales_settings", "shared_metrics", "suite_access", "hcp_sync_log",
+    "test_results", "test_bugs", "test_runs"];
+  function readCol(name) {
+    const c = PCOF.collection(name); if (!c) return Promise.resolve(null);
+    return new Promise(res => { let done = false, un = null; const t = setTimeout(() => { if (!done) { done = true; try { un && un(); } catch (e) {} res(null); } }, 15000);
+      un = c.onSnapshot(s => { if (done) return; done = true; clearTimeout(t); setTimeout(() => { try { un && un(); } catch (e) {} }, 0); res(s.docs.map(d => ({ id: d.id, data: d.data() }))); }, () => { if (!done) { done = true; clearTimeout(t); res(null); } }); });
+  }
+  async function exportAllData(btn) {
+    const msg = document.getElementById("pg-export-msg"); btn.disabled = true; if (msg) msg.textContent = "Exporting…";
+    const out = { kind: "paint-guru-export", app: "paint-guru", exportedAt: new Date().toISOString(), collections: {} }; let n = 0; const missed = [];
+    for (const c of EXPORT_COLS) { const rows = await readCol(c); if (rows) { out.collections[c] = rows; n += rows.length; } else missed.push(c); }
+    const blob = new Blob([JSON.stringify(out)], { type: "application/json" }), fname = `paint-guru-export-${new Date().toISOString().slice(0, 10)}.json`;
+    let dl = null; try { dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch (e) { dl = null; }
+    try { if (dl) await dl.save({ filename: fname, data: blob }); else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+      if (msg) msg.textContent = `Exported ${n} records${missed.length ? ` (couldn't read: ${missed.join(", ")})` : ""}.`; }
+    catch (e) { if (msg) msg.textContent = "The download didn't start. Try again."; }
+    btn.disabled = false;
+  }
   function renderHome(view) {
     view.innerHTML = `<section class="home">
       <h1>Paint Guru</h1>
@@ -5798,7 +5819,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
         if (e.kind === "internal") return `<a class="chip" href="#${e.home}">${inner}</a>`;
         if (e.kind === "external") return `<a class="chip" href="${e.href}" target="_blank" rel="noopener">${inner}</a>`;
         return `<div class="chip planned" aria-disabled="true">${inner}</div>`;
-      }).join("")}</div></section>`;
+      }).join("")}</div>${PCOF.state.isOwner && !window.__guruLovable ? `<p class="home-export"><button class="btn btn-quiet" type="button" id="pg-export-all">⬇ Export all Paint Guru data (for the Lovable move)</button> <span id="pg-export-msg" class="note-muted"></span></p>` : ""}</section>`;
+    const eb = document.getElementById("pg-export-all"); if (eb) eb.addEventListener("click", () => exportAllData(eb));
   }
 
   function route() {
