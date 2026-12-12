@@ -393,7 +393,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
 .ops-d .asn .btn{padding:6px 9px;font-size:13px}
 .ops-d .asn a{font:600 13px/1 var(--body);white-space:nowrap}
 .ops-d .orow{display:grid;gap:8px;align-items:center;margin-bottom:8px}
-.ops-d .r-off{grid-template-columns:2.2fr 1fr 1.2fr 1.1fr auto 40px}.ops-d .ops-crew{display:flex;flex-direction:column;gap:6px;min-width:0}.ops-d .ops-crew select,.ops-d .ops-crew input{font-size:15px;width:100%}.ops-d .ops-offer-f{margin-bottom:12px}.ops-d .ops-offer-prev{margin-top:10px}.ops-d .ops-hint{font-size:12px;font-weight:500;color:var(--muted)}.ops-d .ops-linkbtn{all:unset;cursor:pointer;color:var(--accent);font-weight:600;text-decoration:underline}.ops-d .ops-offer-prev summary{cursor:pointer;font:600 14px/1.4 var(--body);color:var(--accent)}.ops-d .btn-sm{padding:6px 9px;font-size:13px;white-space:nowrap}.ops-d .r-mat{grid-template-columns:2fr .8fr .9fr .9fr 1fr 40px}.ops-d .r-hw{grid-template-columns:2fr 1.4fr .8fr auto 40px}.ops-d .r-cb{grid-template-columns:1.1fr 2.4fr auto 40px}
+.ops-d .r-off{grid-template-columns:2.2fr 1fr 1.2fr 1.1fr auto 40px}.ops-d .ops-crew{display:flex;flex-direction:column;gap:6px;min-width:0}.ops-d .ops-crew select,.ops-d .ops-crew input{font-size:15px;width:100%}.ops-d .ops-offer-f{margin-bottom:12px}.ops-d .ops-offer-prev{margin-top:10px}.ops-d .ops-est{display:flex;flex-wrap:wrap;gap:8px}.ops-d .ops-est .btn{text-decoration:none}.ops-d .ops-hint{font-size:12px;font-weight:500;color:var(--muted)}.ops-d .ops-linkbtn{all:unset;cursor:pointer;color:var(--accent);font-weight:600;text-decoration:underline}.ops-d .ops-offer-prev summary{cursor:pointer;font:600 14px/1.4 var(--body);color:var(--accent)}.ops-d .btn-sm{padding:6px 9px;font-size:13px;white-space:nowrap}.ops-d .r-mat{grid-template-columns:2fr .8fr .9fr .9fr 1fr 40px}.ops-d .r-hw{grid-template-columns:2fr 1.4fr .8fr auto 40px}.ops-d .r-cb{grid-template-columns:1.1fr 2.4fr auto 40px}
 .ops-d .rh{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
 .ops-d .ret{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.ops-d .ret input{width:18px;height:18px;accent-color:var(--good)}
 .ops-d .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
@@ -2953,6 +2953,14 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     const open = /^https:\/\//.test(j.hcpUrl || "") ? ` <a href="${esc(j.hcpUrl)}" target="_blank" rel="noopener">Open in Housecall Pro</a>` : "";
     return `<p class="f wide" style="margin:0;font-size:13px">Housecall Pro job #${esc(String(h.hcpJob))}${st ? ` · ${st}` : ""}${owed}${when}.${open} Customer, dates and value come from Housecall Pro.</p>`;
   }
+  // Dec 11, 2026: the estimate this job was sold from opens in Estimate Guru (deep link #est-<id>)
+  const EG = "https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E";
+  const estIdOf = j => { const s = j.source || {}, id = s.estimateId || s.pgEstimateId || ""; return /^[A-Za-z0-9_-]+$/.test(id) ? id : ""; };
+  function estLink(j) {
+    const id = estIdOf(j);
+    if (id) return `<div class="f wide ops-est"><a class="btn" href="${EG}#est-${esc(id)}" target="_blank" rel="noopener">Open estimate in Estimate Guru ↗</a></div>`;
+    return `<p class="f wide ops-hint" style="margin:0">No Estimate Guru estimate is linked to this job${hcpOf(j) ? " (it came from Housecall Pro; open the Housecall Pro job for its estimate)" : ""}.</p>`;
+  }
   function fld(j, f, label, type, extra) { return `<label class="f">${label}<input data-f="${f}" type="${type || "text"}" value="${esc(j[f])}" ${extra || ""}></label>`; }
   function link(j, f, label) { const v = j[f] || ""; return `<label class="f">${label}<input data-f="${f}" type="url" placeholder="https://" value="${esc(v)}">${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Open</a>` : ""}</label>`; }
   function detail() {
@@ -2980,6 +2988,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
       ${fld(j, "end", "Finish date", "date", HRO(j))}
       ${fld(j, "crewLead", "Crew lead")}
       ${fld(j, "pm", "Project manager")}
+      ${estLink(j)}
       ${hcpOf(j) ? "" : link(j, "hcpUrl", "Housecall Pro job link")}
       ${link(j, "asanaUrl", "Asana task link")}
       <label class="f wide">Scope of work and coating systems<textarea data-f="scope">${esc(j.scope)}</textarea></label>

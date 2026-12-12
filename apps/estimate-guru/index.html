@@ -773,7 +773,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 81 — published Dec 11, 2026 (sold packages save price, option, products and labor for Ops Guru)">v81</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 82 — published Dec 11, 2026 (open an estimate from a link: #est-&lt;id&gt;)">v82</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -6460,7 +6460,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     }
     render();
     photoInit();
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
   }
+  // Deep link (Dec 11, 2026): Ops Guru's "Open estimate" goes to .../artifact/XbYe7V6C8wDEQ8LRU6dm3E#est-<estimate id>
+  async function openFromHash(){
+    var m = /^#est-([A-Za-z0-9_-]+)$/.exec(location.hash || '');
+    if (!m || !estCol || (state && state.id === m[1])) return;
+    try {
+      var snap = await estCol.doc(m[1]).get();
+      if (!snap || !snap.exists) { showHashMsg('That estimate isn’t in your saved estimates. It may have been deleted.'); return; }
+      if (dirty) saveNow();
+      load(m[1], snap.data());
+    } catch(e){ showHashMsg('Couldn’t open that estimate. Try again from Saved.'); }
+  }
+  function showHashMsg(t){ try { if (els.savedPanel) { svMsg = t; els.savedPanel.hidden = true; openSaved(); } } catch(e){} }
   window.PGEstimate = { init: init, refresh: function(){ if (root && state) recalc(); } };
 })();
 

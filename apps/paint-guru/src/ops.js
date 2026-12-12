@@ -224,6 +224,14 @@
     const open = /^https:\/\//.test(j.hcpUrl || "") ? ` <a href="${esc(j.hcpUrl)}" target="_blank" rel="noopener">Open in Housecall Pro</a>` : "";
     return `<p class="f wide" style="margin:0;font-size:13px">Housecall Pro job #${esc(String(h.hcpJob))}${st ? ` · ${st}` : ""}${owed}${when}.${open} Customer, dates and value come from Housecall Pro.</p>`;
   }
+  // Dec 11, 2026: the estimate this job was sold from opens in Estimate Guru (deep link #est-<id>)
+  const EG = "https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E";
+  const estIdOf = j => { const s = j.source || {}, id = s.estimateId || s.pgEstimateId || ""; return /^[A-Za-z0-9_-]+$/.test(id) ? id : ""; };
+  function estLink(j) {
+    const id = estIdOf(j);
+    if (id) return `<div class="f wide ops-est"><a class="btn" href="${EG}#est-${esc(id)}" target="_blank" rel="noopener">Open estimate in Estimate Guru ↗</a></div>`;
+    return `<p class="f wide ops-hint" style="margin:0">No Estimate Guru estimate is linked to this job${hcpOf(j) ? " (it came from Housecall Pro; open the Housecall Pro job for its estimate)" : ""}.</p>`;
+  }
   function fld(j, f, label, type, extra) { return `<label class="f">${label}<input data-f="${f}" type="${type || "text"}" value="${esc(j[f])}" ${extra || ""}></label>`; }
   function link(j, f, label) { const v = j[f] || ""; return `<label class="f">${label}<input data-f="${f}" type="url" placeholder="https://" value="${esc(v)}">${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Open</a>` : ""}</label>`; }
   function detail() {
@@ -251,6 +259,7 @@
       ${fld(j, "end", "Finish date", "date", HRO(j))}
       ${fld(j, "crewLead", "Crew lead")}
       ${fld(j, "pm", "Project manager")}
+      ${estLink(j)}
       ${hcpOf(j) ? "" : link(j, "hcpUrl", "Housecall Pro job link")}
       ${link(j, "asanaUrl", "Asana task link")}
       <label class="f wide">Scope of work and coating systems<textarea data-f="scope">${esc(j.scope)}</textarea></label>
