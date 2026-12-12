@@ -73,6 +73,13 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
   - Amber: Colors not confirmed within 7 days; Materials not on site within 2 days; Crew paperwork missing (the accepted crew's Trusted Industry Partner profile is incomplete); No job length; Final walk-through not signed; Collect final payment; Open callbacks.
 - Open callbacks with a date show as 🔧 on that day. Active jobs with no start date are listed under "Unscheduled".
 
+## Ops Guru · crew offer and estimate link fixes (Dec 12, 2026)
+
+- A crew offer with blank or $0 pay uses the job's labor offer (`laborOf`: `laborOffer`, else `source.sold.labor`). This applies in the pay box (shown as "$X (estimate)"), the Discord offer and the closeout crew-pay total.
+- When a crew offer is out but not accepted, the job shows "Waiting on crew to accept" on the board and "Crew offered, not accepted yet" on the calendar. That flag is amber, or red within 2 days of start. "Needs crew" now means no offer has gone out.
+- Jobs with no linked estimate (usually backfilled from Housecall Pro) have a "Link estimate" box in the drawer. Paste the Estimate Guru link (`#est-<id>`) or the id, and it sets `source.pgEstimateId`; the hourly sync then copies `source.sold` (its duplicate guard matches on `pgEstimateId`). Without the link, the sync would create a second `pg-…` job for the same customer.
+- Sistrunk (`hcp-32`) was linked by hand on Dec 12 to estimate `45lr9e8f8abd4eef0du4`, with its sold details ($342 sub labor, Best, Emerald Interior).
+
 ## Estimate Guru · Send rooms to Popcorn (v85, Dec 12, 2026)
 
 In an interior package, "🔁 Send rooms to Popcorn" lists the rooms that have L and W. Ticked rooms go to an existing popcorn package or a new one (name, L, W, plus a `fromPkg`/`fromRoom` link). By default, the ceilings of those rooms are turned off in the interior package so they aren't priced twice. Sending again updates linked rooms instead of adding them twice. In the popcorn package, "Update from Interior" pulls later size or name changes across.

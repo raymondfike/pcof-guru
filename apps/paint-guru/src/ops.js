@@ -50,7 +50,7 @@
   function tags(j) {
     const f = [], st = stageOf(j), dn = days(j.start), ci = COLS.findIndex(c => c.k === st), ck = j.checks || {};
     if (j.type === "decom") return '<span class="pill pill-info">Move Guru</span>';
-    if (dn !== null && dn <= 7 && dn >= -1 && ci <= 2 && !ck.crew_acc) f.push('<span class="pill pill-bad">Needs crew</span>');
+    if (dn !== null && dn <= 7 && dn >= -1 && ci <= 2 && !ck.crew_acc) f.push((j.offers || []).some(o => o.crew && o.status !== "declined") ? `<span class="pill ${dn <= 2 ? "pill-bad" : "pill-warn"}">Waiting on crew to accept</span>` : '<span class="pill pill-bad">Needs crew</span>');
     if (dn !== null && dn <= 5 && dn >= -1 && !ck.mat_order && ci <= 3) f.push('<span class="pill pill-bad">Order materials</span>');
     const open = (j.callbacks || []).filter(c => !c.done).length;
     if (open) f.push(`<span class="pill pill-warn">${open} callback${open > 1 ? "s" : ""} open</span>`);
@@ -203,7 +203,8 @@
     const f = [], st = stageOf(j), ci = COLS.findIndex(c => c.k === st), ck = j.checks || {}, dn = days(j.start);
     if (["closed", "warr", "decom"].includes(st)) { const o = (j.callbacks || []).filter(c => !c.done).length; if (o) f.push({ l: "warn", t: o + " open callback" + (o > 1 ? "s" : "") }); return f; }
     const sp = spanOf(j), dEnd = sp ? Math.round((sp.e - today()) / 864e5) : null;
-    if (dn !== null && dn <= 7 && ci <= 2 && !ck.crew_acc) f.push({ l: "bad", t: dn < 0 ? "Started with no crew" : "Needs crew" });
+    const offOut = (j.offers || []).some(o => o.crew && o.status !== "declined");
+    if (dn !== null && dn <= 7 && ci <= 2 && !ck.crew_acc) f.push(offOut ? { l: dn <= 2 ? "bad" : "warn", t: "Crew offered, not accepted yet" } : { l: "bad", t: dn < 0 ? "Started with no crew" : "Needs crew" });
     if (dn !== null && dn <= 5 && ci <= 3 && !ck.mat_order) f.push({ l: "bad", t: "Order materials" });
     if (dn !== null && dn <= 7 && !ck.col_conf) f.push({ l: "warn", t: "Colors not confirmed" });
     if (dn !== null && dn <= 2 && ck.mat_order && !ck.mat_site && ci <= 3) f.push({ l: "warn", t: "Materials not on site" });
@@ -336,7 +337,8 @@
   function estLink(j) {
     const id = estIdOf(j);
     if (id) return `<div class="f wide ops-est"><a class="btn" href="${EG}#est-${esc(id)}" target="_blank" rel="noopener">Open estimate in Estimate Guru ↗</a></div>`;
-    return `<p class="f wide ops-hint" style="margin:0">No Estimate Guru estimate is linked to this job${hcpOf(j) ? " (it came from Housecall Pro; open the Housecall Pro job for its estimate)" : ""}.</p>`;
+    return `<p class="f wide ops-hint" style="margin:0">No Estimate Guru estimate is linked to this job${hcpOf(j) ? " (it came from Housecall Pro)" : ""}. Link it so the sold option, products and sub labor come over within the hour.</p>
+      <label class="f wide">Link estimate: paste the Estimate Guru link or estimate id<input data-linkest="1" type="text" inputmode="url" placeholder="https://claude.ai/artifact/…#est-…"${S.readOnly ? " disabled" : ""}></label>`;
   }
   function fld(j, f, label, type, extra) { return `<label class="f">${label}<input data-f="${f}" type="${type || "text"}" value="${esc(j[f])}" ${extra || ""}></label>`; }
   function link(j, f, label) { const v = j[f] || ""; return `<label class="f">${label}<input data-f="${f}" type="url" placeholder="https://" value="${esc(v)}">${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Open</a>` : ""}</label>`; }
@@ -376,7 +378,7 @@
     <section><h3>Crew offers<small>a decline usually goes to the next crew</small></h3>
       ${offerDetails(j)}
       ${offers.length ? '<div class="orow r-off rh"><span>Crew</span><span>Labor offer ($)</span><span>Sent</span><span>Status</span><span></span><span></span></div>' : ""}
-      ${offers.map((o, i) => `<div class="orow r-off">${crewPick(j, o, i)}<input data-l="offers" data-i="${i}" data-k="pay" type="number" min="0" value="${esc(o.pay)}" placeholder="Pay" aria-label="Labor offer"><input data-l="offers" data-i="${i}" data-k="sent" type="date" value="${esc(o.sent)}" aria-label="Sent"><select data-l="offers" data-i="${i}" data-k="status" aria-label="Status">${["offered", "accepted", "declined"].map(s => `<option${o.status === s ? " selected" : ""}>${s}</option>`).join("")}</select><button class="btn btn-quiet btn-sm" type="button" data-copy="offer" data-i="${i}" title="Copy this offer for Discord">Copy offer</button><button class="btn btn-icon" type="button" data-del="offers" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
+      ${offers.map((o, i) => `<div class="orow r-off">${crewPick(j, o, i)}<input data-l="offers" data-i="${i}" data-k="pay" type="number" min="0" value="${esc(Number(o.pay) > 0 ? o.pay : "")}" placeholder="${laborOf(j) ? esc(laborOf(j)) + " (estimate)" : "Pay"}" aria-label="Labor offer"><input data-l="offers" data-i="${i}" data-k="sent" type="date" value="${esc(o.sent)}" aria-label="Sent"><select data-l="offers" data-i="${i}" data-k="status" aria-label="Status">${["offered", "accepted", "declined"].map(s => `<option${o.status === s ? " selected" : ""}>${s}</option>`).join("")}</select><button class="btn btn-quiet btn-sm" type="button" data-copy="offer" data-i="${i}" title="Copy this offer for Discord">Copy offer</button><button class="btn btn-icon" type="button" data-del="offers" data-i="${i}" aria-label="Remove">${x}</button></div>`).join("")}
       ${tipWarn(offers)}
       <div class="acts"><button class="btn btn-quiet" type="button" data-add="offers">Add crew offer</button><a class="btn btn-quiet" href="#ops-partners">Trusted Industry Partners</a>${offers.length ? "" : '<button class="btn btn-quiet" type="button" data-copy="offer">Copy offer for Discord</button>'}${S.mcp && !j.photosUrl ? '<button class="btn btn-quiet" type="button" data-act="photos">Find job photos in Drive</button>' : ""}</div>
       <details class="ops-offer-prev"><summary>Preview the Discord offer</summary><pre class="cp">${esc(msg(j, "offer", offers.length ? offers.length - 1 : -1))}</pre></details>
@@ -479,7 +481,7 @@
         `**Address:** ${j.address || "TBD"}`,
         `**Job Type:** ${jt || "TBD"}`,
         `**Project Start Date:** ${dates}`,
-        `**Labor offer is:** ${o.pay || o.pay === 0 ? money(o.pay) : laborOf(j) ? money(laborOf(j)) : "TBD"}`,
+        `**Labor offer is:** ${Number(o.pay) > 0 ? money(o.pay) : laborOf(j) ? money(laborOf(j)) : "TBD"}`,
         `**Package choice:** ${od(j, "pkg") || "TBD"}`,
         `**Products:** ${od(j, "products") || "TBD"} (Sherwin-Williams unless noted)`,
         j.pm ? `**Production manager:** ${j.pm}` : null,
@@ -565,7 +567,7 @@
   function hcPlan(j, items) {
     const keep = it => ({ id: it.id, name: it.name, description: it.description == null ? "" : it.description, unit_price: it.unit_price || 0, unit_cost: it.unit_cost || 0, quantity: it.quantity == null ? 1 : it.quantity, kind: it.kind, taxable: !!it.taxable });
     const next = items.map(keep), rows = [], warn = [];
-    const pay = (j.offers || []).filter(o => o.status === "accepted").reduce((s, o) => s + (Number(o.pay) || 0), 0);
+    const pay = (j.offers || []).filter(o => o.status === "accepted").reduce((s, o) => s + (Number(o.pay) > 0 ? Number(o.pay) : (Number(laborOf(j)) || 0)), 0);
     const labor = next.filter(it => it.kind === "labor");
     let laborCost = 0;
     if (!labor.length) warn.push("No labor line on this job in Housecall Pro, so crew pay can't be placed.");
@@ -659,6 +661,12 @@
   function onDrawerChange(ev) {
     const el = ev.target, j0 = S.jobs.get(S.openId); if (!j0) return; const j = clone(j0);
     const val = el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value === "" ? "" : Number(el.value)) : el.value;
+    if (el.dataset.linkest) {
+      const m = String(val || "").trim().match(/#est-([A-Za-z0-9_-]+)/) || String(val || "").trim().match(/^([A-Za-z0-9_-]{12,40})$/);
+      if (!m) { toast("That doesn't look like an Estimate Guru link. Open the estimate, copy its link from Saved, and paste it here.", true); return; }
+      j.source = Object.assign({}, j.source || {}, { pgEstimateId: m[1] });
+      change(j, true); toast("Estimate linked. Sold details arrive with the next hourly sync."); return;
+    }
     if (el.dataset.f) { j[el.dataset.f] = val; change(j, ["type", "finalWalk", "days", "jobType", "pkg", "products", "photosUrl", "laborOffer", "start", "end", "scope", "address", "customer", "pm"].includes(el.dataset.f)); }
     else if (el.dataset.c) {
       (j.checks = j.checks || {})[el.dataset.c] = val; change(j, true);
