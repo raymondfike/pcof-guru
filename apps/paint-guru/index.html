@@ -3080,7 +3080,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
     if (d.getDay() === 0) d.setDate(d.getDate() + 1);
     const first = new Date(d);
     while (--n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() === 0) d.setDate(d.getDate() + 1); }
-    return { s: first < s ? s : s, e: d, guessed: !j.days };
+    return { s: first, e: d, guessed: !j.days }; // a Sunday start begins Monday (fixed Dec 13, 2026; OPS-03)
   }
   function attn(j) {
     const f = [], st = stageOf(j), ci = COLS.findIndex(c => c.k === st), ck = j.checks || {}, dn = days(j.start);
