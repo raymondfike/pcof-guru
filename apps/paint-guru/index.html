@@ -5563,9 +5563,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     const dup = v => v.length > 1 && !(v.every(hj) && new Set(v.map(hj)).size === v.length);
     Object.values(seen).filter(dup).forEach(v => c.ok(false, `possible duplicate: ${v.map(j => `${j.customer} (${j.id})`).join(" and ")}`, "one job", v.length + " jobs"));
   }, res => `Merge or delete the duplicate (${((res.fails || [])[0] || {}).label || ""}). Usually the Housecall Pro job (hcp-…) should keep the record: link it to the estimate with "Link estimate" and delete the pg-… copy. If both are real separate jobs (two packages), accept this bug.`, { kind: "data" });
-  T("DATA-03", "data", "Estimate-linked jobs have their sold details", async c => {
+  T("DATA-03", "data", "Estimate-linked jobs waiting on a crew have their sold details", async c => {
     const all = await readAll("ops_jobs"); need(c, all, "needs the Paint Guru database"); const H = ops();
-    all.filter(j => !/^(zztest|pg-zztest)/.test(j.id) && j.source && (j.source.estimateId || j.source.pgEstimateId) && (!H || !["closed", "warr"].includes(H.stageOf(j))))
+    all.filter(j => !/^(zztest|pg-zztest)/.test(j.id) && j.source && (j.source.estimateId || j.source.pgEstimateId) && !(j.checks && j.checks.crew_acc) && (!H || !["closed", "warr"].includes(H.stageOf(j))))
+      // Dec 13, 2026: sold details only feed the crew offer, so jobs whose crew already accepted are skipped.
       .forEach(j => c.ok(j.source.sold && j.source.sold.labor > 0, `${j.customer}: sold details`, "source.sold with labor", j.source.sold ? j.source.sold.labor : "missing"));
   }, () => "Open the estimate in Estimate Guru once (v81+ stamps the sold details) and wait for the inbox or hourly sync; or check the estimate is still marked Sold.", { kind: "data" });
   T("DATA-04", "data", "Scheduled active jobs have a job length", async c => {
