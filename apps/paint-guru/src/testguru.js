@@ -340,7 +340,10 @@
     const all = await readAll("ops_jobs"); need(c, all, "needs the Paint Guru database"); const H = ops();
     const act = all.filter(j => !/^(zztest|pg-zztest)/.test(j.id) && (!H || !["closed", "warr"].includes(H.stageOf(j))));
     const seen = {}; act.forEach(j => { const k = nameKey(j.customer) + "|" + street(j.address); (seen[k] = seen[k] || []).push(j); });
-    Object.values(seen).filter(v => v.length > 1).forEach(v => c.ok(false, `possible duplicate: ${v.map(j => `${j.customer} (${j.id})`).join(" and ")}`, "one job", v.length + " jobs"));
+    // Dec 13, 2026: different Housecall Pro job numbers at one address are separate jobs (two packages, add-on work), not duplicates.
+    const hj = j => (j.source && j.source.hcpJob != null && j.source.hcpJob !== "") ? String(j.source.hcpJob) : null;
+    const dup = v => v.length > 1 && !(v.every(hj) && new Set(v.map(hj)).size === v.length);
+    Object.values(seen).filter(dup).forEach(v => c.ok(false, `possible duplicate: ${v.map(j => `${j.customer} (${j.id})`).join(" and ")}`, "one job", v.length + " jobs"));
   }, res => `Merge or delete the duplicate (${((res.fails || [])[0] || {}).label || ""}). Usually the Housecall Pro job (hcp-…) should keep the record: link it to the estimate with "Link estimate" and delete the pg-… copy. If both are real separate jobs (two packages), accept this bug.`, { kind: "data" });
   T("DATA-03", "data", "Estimate-linked jobs have their sold details", async c => {
     const all = await readAll("ops_jobs"); need(c, all, "needs the Paint Guru database"); const H = ops();
