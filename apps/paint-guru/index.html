@@ -5763,8 +5763,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     { id: "cos", code: "PCOF-04", kind: "internal", swatch: "#7B5EA7", state: "Live" },
     { id: "ops", code: "PCOF-05", kind: "internal", swatch: "#B86E00", state: "Live" },
     { id: "test", code: "PCOF-07", kind: "internal", swatch: "#5A6579", state: "Live" },
-    { id: "map", code: "PCOF-06", name: "Process Map", kind: "planned", href: "https://id-preview--c8a5543a-35d3-4394-a6b2-4fffd23af113.lovable.app", tag: "Soon",
-      tagline: "Lead-to-warranty swimlane map: owners, documents and metrics for every step", swatch: "#C21F32", state: "Database built; map screen next" }
+    { id: "map", code: "PCOF-06", name: "Process Map", kind: "external", href: "https://id-preview--c8a5543a-35d3-4394-a6b2-4fffd23af113.lovable.app",
+      tagline: "Lead-to-warranty swimlane map: owners, documents and metrics for every step", swatch: "#C21F32", state: "Live in the Paint Guru app (Lovable)" }
   ];
   let mounted = null;
 
@@ -5786,7 +5786,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     document.getElementById("rail-gurus").innerHTML = `<li><a href="#home" class="${!cur ? "on" : ""}"><span class="sw-chip" style="background:var(--sunk)"></span>Home</a></li>` + list.map(e => {
       const chip = `<span class="sw-chip" style="background:${e.swatch}"></span>`;
       if (e.kind === "internal") return `<li><a href="#${e.home}" class="${cur && cur.id === e.id ? "on" : ""}" ${cur && cur.id === e.id ? 'aria-current="page"' : ""}>${chip}${PCOF.esc(e.name)}</a></li>`;
-      if (e.kind === "external") return `<li><a href="${e.href}" target="_blank" rel="noopener">${chip}${PCOF.esc(e.name)}<span class="tag">↗</span></a></li>`;
+      if (e.kind === "external") return e.href.startsWith("/") ? `<li><a href="${e.href}" target="_top">${chip}${PCOF.esc(e.name)}</a></li>` : `<li><a href="${e.href}" target="_blank" rel="noopener">${chip}${PCOF.esc(e.name)}<span class="tag">↗</span></a></li>`;
       return `<li><span class="dis">${chip}${PCOF.esc(e.name)}<span class="tag">${PCOF.esc(e.tag || "Planned")}</span></span></li>`;
     }).join("");
     const sel = document.getElementById("top-switch");
@@ -5821,7 +5821,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       <div class="chips">${entries().map(e => {
         const inner = `<div class="chip-swatch" style="background:${e.swatch}"></div><div class="chip-body"><span class="chip-code">${e.code}</span><h2>${PCOF.esc(e.name)}</h2><p>${PCOF.esc(e.tagline || "")}</p><span class="chip-state muted">${PCOF.esc(e.state)}</span></div>`;
         if (e.kind === "internal") return `<a class="chip" href="#${e.home}">${inner}</a>`;
-        if (e.kind === "external") return `<a class="chip" href="${e.href}" target="_blank" rel="noopener">${inner}</a>`;
+        if (e.kind === "external") return `<a class="chip" href="${e.href}" target="${e.href.startsWith("/") ? "_top" : "_blank"}" rel="noopener">${inner}</a>`;
         return `<div class="chip planned" aria-disabled="true">${inner}</div>`;
       }).join("")}</div>${PCOF.state.isOwner && !window.__guruLovable ? `<p class="home-export"><button class="btn btn-quiet" type="button" id="pg-export-all">⬇ Export all Paint Guru data (for the Lovable move)</button> <span id="pg-export-msg" class="note-muted"></span></p>` : ""}</section>`;
     const eb = document.getElementById("pg-export-all"); if (eb) eb.addEventListener("click", () => exportAllData(eb));
