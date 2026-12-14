@@ -28,7 +28,7 @@ html:root, html:root[data-pcof-theme="night"] {
   --pcof-gold:#FFC72C; --pcof-ral5002:#2F4D86; --pcof-blood:#C8283F; --pcof-coyote:#7A5C3A; --pcof-khaki:#C9B48E;
   color-scheme:dark !important;
 }
-/* Daytime: Paint Guru only. Estimate Guru keeps the night look (its screens are built for a dark ground). */
+/* Daytime for Paint Guru. Estimate Guru has its own daytime block at the end of this file. */
 html:root[data-pcof-theme="day"][data-pcof-app="paint-guru"] {
   --bg:#F4F1EA !important; --surface:#FFFFFF !important; --sunk:#EBE5D8 !important; --ink:#1A1712 !important;
   --muted:#5E5544 !important; --line:#D8CFBE !important;
@@ -55,3 +55,41 @@ h1, h2, h3 { font-family:var(--display) !important; letter-spacing:.02em; }
 
 /* Marine gold stripe under each app's top bar */
 .topbar, body > header { border-bottom:3px solid #FFC72C !important; }
+
+/* Daytime for Estimate Guru (Dec 13, 2026). Its CSS uses --white both for headings and for text on
+   colored buttons: in daytime --white turns dark ink, and the colored buttons get white text back.
+   The header bar stays midnight in both looks. */
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] {
+  --bg:#F4F1EA !important; --bg-2:#0B1428 !important; --surface:#FFFFFF !important; --surface-2:#F8F5EE !important;
+  --border:#D8CFBE !important; --text:#1A1712 !important; --text-muted:#5E5544 !important; --white:#1A1712 !important;
+  --sky:#2F4D86 !important; --warn:#7A5600 !important; --bad-soft:#F8E1E4 !important;
+  --shadow:0 1px 2px rgba(26,23,18,.08),0 6px 16px -10px rgba(26,23,18,.18) !important;
+  color-scheme:light !important;
+}
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] body > header {
+  --white:#FFFFFF !important; --text:#F1EADC !important; --text-muted:#C4B59A !important; --bg:#0B1428 !important;
+  --surface:#241D15 !important; --surface-2:#1C1610 !important; --border:#3D3225 !important; --sky:#8DB4DA !important;
+  background:#0B1428 !important; color:#FFFFFF;
+}
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .new-chat-btn,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .confirm-btn.delete,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .msg.user .bubble,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .retry-btn,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .chip:active,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .remove-img,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] #send-btn,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .note-form button,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .speak-btn[aria-pressed="true"],
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .ex-num,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .ex-segb[aria-pressed="true"],
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .ex-primary,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .ex-coat[data-c="2"],
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .ex-sticky .ex-cust-rec,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .ex-status[data-s="sold"],
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .np-done,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .ex-ht[data-v="2"],
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .ph-badge,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .ph-retry,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .ph-x,
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .cp-primary { color:#FFFFFF !important; }
+html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] .new-chat-btn svg, html:root[data-pcof-theme="day"][data-pcof-app="estimate-guru"] #send-btn svg { stroke:#FFFFFF !important; }
