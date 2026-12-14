@@ -19,10 +19,17 @@ SHIM = ('<script>/* Lovable Guru bridge (tools/export-to-lovable.py) */(function
 LINKS = {"https://claude.ai/artifact/XbYe7V6C8wDEQ8LRU6dm3E": "/gurus/estimate",
          "https://claude.ai/code/artifact/f7c4f25d-3f24-4d4c-b7e9-3d8314c04801": "/gurus/estimate",
          "https://claude.ai/artifact/55SqL4K2csJfYjLmT9XHae": "/gurus/paint"}
+# Squadron theme (Dec 13, 2026): Lovable copies only. The theme file is copied next to the apps, each page links it
+# and tags <html> with data-pcof-app; the shell sets data-pcof-theme ("night" | "day").
+import shutil
+shutil.copy(root / "tools" / "lovable-theme" / "squadron.css", out / "squadron.css")
+THEME = '<link rel="stylesheet" href="/guru-apps/squadron.css">'
 for src, name in [("apps/estimate-guru/index.html", "estimate-guru.html"), ("apps/paint-guru/index.html", "paint-guru.html")]:
     html = (root / src).read_text()
     assert html.count("<head>") >= 1, src
-    html = html.replace("<head>", "<head>" + SHIM, 1)
+    app = name.replace(".html", "")
+    tag = '<script>document.documentElement.setAttribute("data-pcof-app","%s");try{var t=localStorage.getItem("pcof-theme");document.documentElement.setAttribute("data-pcof-theme",t==="light"?"day":"night")}catch(e){}</script>' % app
+    html = html.replace("<head>", "<head>" + SHIM + tag + THEME, 1)
     for a, b in LINKS.items():
         html = html.replace(a, b)
     (out / name).write_text(html)

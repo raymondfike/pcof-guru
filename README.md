@@ -185,6 +185,14 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 ### Dec 4, 2026: manual push buttons
 Estimate Guru "Send to Housecall Pro" (v70) and Ops Guru "Send job cost to Housecall Pro" are built. Desktop app on the PC only. See docs/data-ownership.md.
 
+### Squadron theme in Lovable (Dec 13, 2026)
+- Picked from the look-and-feel canvas (https://claude.ai/artifact/PFeXHnWerr4X9RHRHU9TYP): **Coyote Night on Midnight** with **RAL 5002** column headers.
+- Night (default): midnight background (#0B1428), coyote panels (#241D15), khaki secondary text (#C4B59A), RAL 5002 Ultramarine (#2F4D86) for buttons and Ops column headers, blood-stripe scarlet (#C8283F) border on those headers, Marine gold stripe (#FFC72C) under the top bars, silver-blue (#8DB4DA) highlights.
+- Daytime: sand background, white panels, RAL 5002 actions; switch with the sun/moon button in the Guru bar (saved per browser as `pcof-theme`). Estimate Guru always uses the night look.
+- Fonts: Chakra Petch (headings, numbers), Manrope (body).
+- Guru apps: `tools/lovable-theme/squadron.css` is copied into the Lovable app and linked only from the Lovable copies; the Claude artifacts keep their own look.
+- Lovable shell: tokens in `src/styles.css` (`:root` = daytime, `.dark` = night), fonts in `src/routes/__root.tsx`.
+
 ### Moving real data into Lovable (Dec 12, 2026)
 - **Estimate Guru v88**: Saved → "⬇ Export all Estimate Guru data" downloads one JSON file (estimates, sessions, notes, pricing history/settings, events).
 - **Paint Guru**: Home (owner only) → "⬇ Export all Paint Guru data" downloads one JSON file of every Paint Guru collection (Ops, Partners, Budget, Sales, Chief of Staff, shared metrics, access, Test Guru history).

@@ -1,0 +1,57 @@
+/* Squadron theme for the Guru apps running inside Lovable (Dec 13, 2026).
+   Coyote Night on Midnight: midnight background, coyote panels, khaki text, Marine gold stripe,
+   silver-blue actions, RAL 5002 column headers with a blood-stripe scarlet border.
+   Chakra Petch headings and numbers, Manrope body. Added only to the Lovable copies by
+   tools/export-to-lovable.py; the Claude artifacts keep their own look.
+   The Lovable shell sets data-pcof-theme="night" or "day" on each app's <html>. */
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap");
+
+html:root, html:root[data-pcof-theme="night"] {
+  /* Paint Guru */
+  --bg:#0B1428 !important; --surface:#241D15 !important; --sunk:#121C33 !important; --ink:#F1EADC !important;
+  --muted:#C4B59A !important; --line:#3D3225 !important;
+  --accent:#8DB4DA !important; --accent-ink:#0B1428 !important; --accent-soft:#1B2A45 !important; --flag:#FF8A96 !important;
+  --bud:#3D3225 !important; --act:#8DB4DA !important;
+  --good:#9BCB8A !important; --good-bg:#1E2E19 !important; --warn:#FFC72C !important; --warn-bg:#3A2F0C !important;
+  --bad:#FF8A96 !important; --bad-bg:#3A1A1C !important;
+  --s-est:#C4B59A !important; --s-sold:#8DB4DA !important; --s-done:#9BCB8A !important; --s-coll:#FFC72C !important;
+  --display:"Chakra Petch","Arial Narrow",system-ui,sans-serif !important;
+  --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif !important;
+  --mono:"Chakra Petch",ui-monospace,Menlo,monospace !important;
+  --r:6px !important; --shadow:0 1px 2px rgba(0,0,0,.35) !important;
+  /* Estimate Guru */
+  --bg-2:#060C1A !important; --surface-2:#1C1610 !important; --border:#3D3225 !important;
+  --text:#F1EADC !important; --text-muted:#C4B59A !important;
+  --red:#C8283F !important; --red-strong:#A6192E !important; --sky:#8DB4DA !important; --bad-soft:#3A1A1C !important;
+  --radius:6px !important;
+  /* shared extras */
+  --pcof-gold:#FFC72C; --pcof-ral5002:#2F4D86; --pcof-blood:#C8283F; --pcof-coyote:#7A5C3A; --pcof-khaki:#C9B48E;
+  color-scheme:dark !important;
+}
+/* Daytime: Paint Guru only. Estimate Guru keeps the night look (its screens are built for a dark ground). */
+html:root[data-pcof-theme="day"][data-pcof-app="paint-guru"] {
+  --bg:#F4F1EA !important; --surface:#FFFFFF !important; --sunk:#EBE5D8 !important; --ink:#1A1712 !important;
+  --muted:#5E5544 !important; --line:#D8CFBE !important;
+  --accent:#2F4D86 !important; --accent-ink:#FFFFFF !important; --accent-soft:#E3E9F3 !important; --flag:#A6192E !important;
+  --bud:#D8CFBE !important; --act:#2F4D86 !important;
+  --good:#2F6B3A !important; --good-bg:#E3EFE2 !important; --warn:#7A5600 !important; --warn-bg:#FCEFC7 !important;
+  --bad:#A6192E !important; --bad-bg:#F8E1E4 !important;
+  --s-est:#7A5C3A !important; --s-sold:#2F4D86 !important; --s-done:#2F6B3A !important; --s-coll:#9A6A00 !important;
+  --shadow:0 1px 2px rgba(26,23,18,.08),0 4px 12px rgba(26,23,18,.06) !important;
+  --bg-2:#0B1428 !important; --surface-2:#F8F5EE !important; --border:#D8CFBE !important;
+  --text:#1A1712 !important; --text-muted:#5E5544 !important; --sky:#2F4D86 !important; --bad-soft:#F8E1E4 !important;
+  color-scheme:light !important;
+}
+html:root body { font-family:var(--body) !important; }
+h1, h2, h3 { font-family:var(--display) !important; letter-spacing:.02em; }
+
+/* Ops board column headers: RAL 5002 panel framed by a blood-stripe border */
+.ops .col h2 {
+  background:#2F4D86; color:#FFFFFF; border:3px solid #C8283F !important; border-radius:4px;
+  padding:8px 12px !important; text-transform:uppercase; letter-spacing:.03em;
+}
+.ops .col h2 small { color:#FFFFFF !important; }
+.ops .col.warr h2 { border-color:#C8283F !important; }
+
+/* Marine gold stripe under each app's top bar */
+.topbar, body > header { border-bottom:3px solid #FFC72C !important; }
