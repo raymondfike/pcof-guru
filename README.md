@@ -185,13 +185,19 @@ Ray's list of new features and bug fixes (mirrors section 9 of the Master Index)
 ### Dec 4, 2026: manual push buttons
 Estimate Guru "Send to Housecall Pro" (v70) and Ops Guru "Send job cost to Housecall Pro" are built. Desktop app on the PC only. See docs/data-ownership.md.
 
-### Squadron theme in Lovable (Dec 13, 2026)
-- Picked from the look-and-feel canvas (https://claude.ai/artifact/PFeXHnWerr4X9RHRHU9TYP): **Coyote Night on Midnight** with **RAL 5002** column headers.
-- Night (default): midnight background (#0B1428), coyote panels (#241D15), khaki secondary text (#C4B59A), RAL 5002 Ultramarine (#2F4D86) for buttons and Ops column headers, blood-stripe scarlet (#C8283F) border on those headers, Marine gold stripe (#FFC72C) under the top bars, silver-blue (#8DB4DA) highlights.
-- Daytime: sand background, white panels, RAL 5002 actions; switch with the sun/moon button in the Guru bar (saved per browser as `pcof-theme`). Both Gurus follow it.
-- Fonts: Chakra Petch (headings, numbers), Manrope (body).
+### Squadron theme in Lovable (Dec 13, 2026; night look changed Dec 16, 2026)
+- **Night (default), since Dec 16: "4a · Steel, Blue Command"**, picked from the night look options canvas (https://claude.ai/artifact/SBE1Q2uyVTiWo1TR4D86wJ): gunmetal background (#11161E), steel cards (#1C2431, borders #34405A), white text (#F4F6FA) with silver secondary text (#AFB8C6), Air Force blue top bar (#0E2A63) with a blood-stripe red line (#C8283F), bright Air Force blue buttons and selected tabs (#1F4FB4, white text), light Air Force blue highlights (#6E9BEA). No gold, coyote or khaki at night.
+- The Dec 13 night look ("Coyote Night on Midnight", from https://claude.ai/artifact/PFeXHnWerr4X9RHRHU9TYP) is retired.
+- Ops column headers: Marine trouser blue RAL 5002 (#2F4D86) framed in blood-stripe red, in both looks.
+- Daytime (unchanged): sand background, white panels, RAL 5002 actions, Marine gold stripe (#FFC72C) under the top bar; switch with the sun/moon button in the Guru bar (saved per browser as `pcof-theme`). Both Gurus follow it.
+- Status colors in both looks: red = problem, amber (#E9B949 at night) = needs attention, green = on track.
+- Fonts: Chakra Petch (headings, numbers), Manrope (body). Icons: lucide, no emoji.
 - Guru apps: `tools/lovable-theme/squadron.css` is copied into the Lovable app and linked only from the Lovable copies; the Claude artifacts keep their own look.
-- Lovable shell: tokens in `src/styles.css` (`:root` = daytime, `.dark` = night), fonts in `src/routes/__root.tsx`.
+- Lovable shell: tokens in `src/styles.css` (`:root` = daytime, `.dark` = night; at night brand-navy = the Air Force blue bar, brand-gold = the blood-stripe line, brand-khaki/coyote = silver tones), fonts in `src/routes/__root.tsx`.
+- Landing (Dec 16): after sign-in, and when opening paint-guru-pcof.lovable.app, everyone who can open the Guru Hub lands there; the Process Map link still opens the map.
+
+### Receipts (Budget Guru feature, Dec 16, 2026)
+Live at https://paint-guru-pcof.lovable.app/gurus/receipts. Snap or upload, AI reading, Drive backup, review queue, Send to QuickBooks (manual, Budget Guru only), daily 5:05 AM scan of Gmail and the Drive inbox, unpaid bills to Asana and Budget Guru, Sherwin-Williams account option, Morning Run step 4c. Full notes: docs/receipts.md.
 
 ### Moving real data into Lovable (Dec 12, 2026)
 - **Estimate Guru v88**: Saved → "⬇ Export all Estimate Guru data" downloads one JSON file (estimates, sessions, notes, pricing history/settings, events).
