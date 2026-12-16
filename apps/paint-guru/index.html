@@ -5850,4 +5850,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
 })();
 </script>
 
+<!-- Moved-to-Lovable banner (Dec 16, 2026). Shows only in the old Claude copy, never inside the Lovable app. -->
+<script>
+(function(){
+  var inLovable = false;
+  try { inLovable = !!(window.parent && window.parent !== window && window.parent.__guruBridge); } catch (e) { inLovable = false; }
+  if (inLovable || /lovable\.app$/.test(location.hostname)) return;
+  var b = document.createElement('div');
+  b.id = 'pcof-moved-banner';
+  b.setAttribute('role', 'alert');
+  b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#C8102E;color:#fff;font:700 14px/1.35 system-ui,sans-serif;padding:10px 14px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+  b.innerHTML = 'This app has moved. Don\u2019t save anything here \u2014 changes won\u2019t carry over. ' +
+    '<a href="https://paint-guru-pcof.lovable.app" target="_blank" rel="noopener" style="color:#FFC72C;text-decoration:underline">Open Paint Guru at paint-guru-pcof.lovable.app</a>';
+  function add(){ document.body.appendChild(b); document.body.style.paddingTop = (b.offsetHeight) + 'px'; }
+  if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+})();
+</script>
 </body></html>
