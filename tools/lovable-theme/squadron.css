@@ -1,6 +1,7 @@
-/* Squadron theme for the Guru apps running inside Lovable (Dec 13, 2026).
-   Coyote Night on Midnight: midnight background, coyote panels, khaki text, Marine gold stripe,
-   silver-blue actions, RAL 5002 column headers with a blood-stripe scarlet border.
+/* Squadron theme for the Guru apps running inside Lovable.
+   Night (Dec 16, 2026, Ray's pick "4a · Steel, Blue Command"): gunmetal background, steel panels,
+   silver secondary text, Air Force blue header and actions, blood-stripe red line under the header.
+   The coyote/khaki/gold night of Dec 13 is retired; daytime is unchanged (sand, white, Marine gold stripe).
    Chakra Petch headings and numbers, Manrope body. Added only to the Lovable copies by
    tools/export-to-lovable.py; the Claude artifacts keep their own look.
    The Lovable shell sets data-pcof-theme="night" or "day" on each app's <html>. */
@@ -8,24 +9,25 @@
 
 html:root, html:root[data-pcof-theme="night"] {
   /* Paint Guru */
-  --bg:#0B1428 !important; --surface:#241D15 !important; --sunk:#121C33 !important; --ink:#F1EADC !important;
-  --muted:#C4B59A !important; --line:#3D3225 !important;
-  --accent:#8DB4DA !important; --accent-ink:#0B1428 !important; --accent-soft:#1B2A45 !important; --flag:#FF8A96 !important;
-  --bud:#3D3225 !important; --act:#8DB4DA !important;
-  --good:#9BCB8A !important; --good-bg:#1E2E19 !important; --warn:#FFC72C !important; --warn-bg:#3A2F0C !important;
-  --bad:#FF8A96 !important; --bad-bg:#3A1A1C !important;
-  --s-est:#C4B59A !important; --s-sold:#8DB4DA !important; --s-done:#9BCB8A !important; --s-coll:#FFC72C !important;
+  --bg:#11161E !important; --surface:#1C2431 !important; --sunk:#141A23 !important; --ink:#F4F6FA !important;
+  --muted:#AFB8C6 !important; --line:#34405A !important;
+  --accent:#2E5FC8 !important; --accent-ink:#FFFFFF !important; --accent-soft:#1A2A4A !important; --flag:#FF8A96 !important;
+  --bud:#34405A !important; --act:#6E9BEA !important;
+  --good:#8FD19E !important; --good-bg:#16291D !important; --warn:#E9B949 !important; --warn-bg:#352B10 !important;
+  --bad:#FF8A96 !important; --bad-bg:#3A1A1F !important;
+  --s-est:#AFB8C6 !important; --s-sold:#6E9BEA !important; --s-done:#8FD19E !important; --s-coll:#E9B949 !important;
   --display:"Chakra Petch","Arial Narrow",system-ui,sans-serif !important;
   --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif !important;
   --mono:"Chakra Petch",ui-monospace,Menlo,monospace !important;
-  --r:6px !important; --shadow:0 1px 2px rgba(0,0,0,.35) !important;
-  /* Estimate Guru */
-  --bg-2:#060C1A !important; --surface-2:#1C1610 !important; --border:#3D3225 !important;
-  --text:#F1EADC !important; --text-muted:#C4B59A !important;
-  --red:#C8283F !important; --red-strong:#A6192E !important; --sky:#8DB4DA !important; --bad-soft:#3A1A1C !important;
+  --r:6px !important; --shadow:0 1px 2px rgba(0,0,0,.4) !important;
+  /* Estimate Guru (its header gradient starts from --bg-2: Air Force blue at night) */
+  --bg-2:#0E2A63 !important; --surface-2:#182030 !important; --border:#34405A !important;
+  --text:#F4F6FA !important; --text-muted:#AFB8C6 !important;
+  --red:#C8283F !important; --red-strong:#A6192E !important; --sky:#6E9BEA !important; --bad-soft:#3A1A1F !important;
   --radius:6px !important;
   /* shared extras */
-  --pcof-gold:#FFC72C; --pcof-ral5002:#2F4D86; --pcof-blood:#C8283F; --pcof-coyote:#7A5C3A; --pcof-khaki:#C9B48E;
+  --pcof-afblue:#0E2A63; --pcof-afblue-bright:#1F4FB4; --pcof-silver:#AFB8C6; --pcof-gunmetal:#11161E;
+  --pcof-gold:#FFC72C; --pcof-ral5002:#2F4D86; --pcof-blood:#C8283F;
   color-scheme:dark !important;
 }
 /* Daytime for Paint Guru. Estimate Guru has its own daytime block at the end of this file. */
@@ -53,8 +55,11 @@ h1, h2, h3 { font-family:var(--display) !important; letter-spacing:.02em; }
 .ops .col h2 small { color:#FFFFFF !important; }
 .ops .col.warr h2 { border-color:#C8283F !important; }
 
-/* Marine gold stripe under each app's top bar */
-.topbar, body > header { border-bottom:3px solid #FFC72C !important; }
+/* Under each app's top bar: blood-stripe red at night, Marine gold in daytime.
+   At night the Paint Guru top bar is Air Force blue ("Blue Command"). */
+.topbar, body > header { border-bottom:3px solid #C8283F !important; }
+html:root[data-pcof-theme="day"] .topbar, html:root[data-pcof-theme="day"] body > header { border-bottom-color:#FFC72C !important; }
+html:root:not([data-pcof-theme="day"]) .topbar { background:#0E2A63 !important; border-bottom-color:#C8283F !important; }
 
 /* Daytime for Estimate Guru (Dec 13, 2026). Its CSS uses --white both for headings and for text on
    colored buttons: in daytime --white turns dark ink, and the colored buttons get white text back.
