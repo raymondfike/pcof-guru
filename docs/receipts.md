@@ -3,10 +3,11 @@
 Built Dec 16, 2026 in the Lovable Paint Guru app (repo raymondfike/pcof-process-map). Page: https://paint-guru-pcof.lovable.app/gurus/receipts
 
 ## What it does
-- **Capture:** anyone with the Receipts or Budget Guru snaps a photo (or uploads photos/PDFs) on the phone. They pick "Company card" or "My own money (reimburse me)", and optionally a job and a note.
+- **Capture:** anyone with the Receipts or Budget Guru snaps a photo (or uploads photos/PDFs) on the phone. They pick "Company card", "Sherwin-Williams account (charge)" or "My own money (reimburse me)", and optionally a job and a note.
 - **Daily run (5:05 AM CST, Lovable schedule `receipts-daily-scan`):** reads the Drive folder "PCOF Receipts / Receipts Inbox (drop files here)" and Gmail (receipt/invoice/order/payment wording since Sep 1, 2026; skips Five9, Acuity and QuickBooks' own mail). Every message or file is looked at once (`receipt_seen`).
 - **AI reading (Claude Sonnet 5.5 via Lovable's AI gateway):** expense receipt vs bill vs not an expense; vendor, date, due date, invoice number, subtotal, tax, tip, total, card last 4, line items, QuickBooks category, job match from Ops Guru jobs.
 - **Paid or owed:** keyword check (e.g. "amount due", "balance due", "pay by" vs "payment received", "card ending", zero balance due) combined with the AI's reading. If they disagree, it goes to Needs clarification.
+- **Sherwin-Williams account (added Dec 16):** an SW receipt charged to the account is a paid purchase (paidBy `sw_account`), not a bill, even with balance-due wording; it skips the company-card check and the QuickBooks email says it was charged to the SW account. The monthly SW statement is still a bill (Asana "Pay" task). In QuickBooks, record the statement payment as a payment on the SW account, not as a second expense.
 - **Drive backup:** every file is saved to `PCOF Receipts/<year>/<year-month>/` as `2026-12-14_Sherwin-Williams_142.37_Job-hcp-32.jpg`. Emails without attachments are saved as text.
 - **Duplicates:** the same receipt from two sources (snapped and emailed) is marked Duplicate (same file hash, or vendor + total + date within a day).
 - **Queue tabs:** To review, Needs clarification, Unpaid bills, Reimburse, In QuickBooks, All.
