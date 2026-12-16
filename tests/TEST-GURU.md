@@ -49,7 +49,7 @@ Ray's standing rule: whenever new functionality is built, its Test Guru tests ar
 - **Lovable app code** gets vitest unit tests in raymondfike/pcof-process-map, referenced by a harness test id.
 - This index, the Master Index change log and the Project doc `tests/test-guru-catalog.md` are updated with the new ids.
 
-## Test index (110 tests)
+## Test index (111 tests)
 
 ### Core app (4)
 
@@ -192,7 +192,7 @@ All are harness tests: vitest in raymondfike/pcof-process-map, `src/lib/receipts
 
 Database rule check (Lovable migration 0006, rolled back): a Receipts-only member can read and write receipt_items but not budget_actuals; a Budget-only member can read receipt_items.
 
-### Estimate Guru screens (Claude harness) (6)
+### Estimate Guru screens (Claude harness) (7)
 
 - `HAR-01` Send interior rooms to a Popcorn package (no duplicates on re-send; ceilings turned off) _(harness)_
 - `HAR-02` Materials sheen dropdown saves default / listed / Other… _(harness)_
@@ -200,6 +200,7 @@ Database rule check (Lovable migration 0006, rolled back): a Receipts-only membe
 - `HAR-04` Cabinet rooms, combine and undo keep prices identical _(harness)_
 - `HAR-05` Deep link #est-<id> opens the saved estimate _(harness)_
 - `HAR-06` GC estimate with no company keeps the customer name as title _(harness)_
+- `HAR-07` Price bar shows OW and spreadsheet prices (with % vs ours) for the open package; hidden in Customer view _(harness, tests/tools/estimate/price-bar-refs.py)_
 
 ## First run, Dec 12, 2026 (test harness, mock database)
 Results: 76 passed, 8 skipped (6 browser-harness tests, plus 2 siding checks skipped on a doors-only job), and 8 failed. All 8 failures are real pricing differences to review:
