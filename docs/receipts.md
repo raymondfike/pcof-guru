@@ -13,7 +13,7 @@ Built Dec 16, 2026 in the Lovable Paint Guru app (repo raymondfike/pcof-process-
 - **Queue tabs:** To review, Needs clarification, Unpaid bills, Reimburse, In QuickBooks, All.
 - **Human in the loop:** nothing reaches QuickBooks until someone with Budget Guru presses **Send to QuickBooks**. It emails the file to QuickBooks' receipt forwarding address (set in Scan & settings), then you match it to the NFCU transaction in QuickBooks → Receipts.
 - **Unpaid bills:** kept out of the QuickBooks flow. Each one gets an Asana task "Pay <vendor> $X by <date>" in Frisco Operations (Chief of Staff action), and open bills by due month go to `shared_metrics/bills_due_<YYYY-MM>` (Budget Guru committed spend). Marking a bill Paid closes its Asana task.
-- **Needs clarification** (shown on the page; Morning Run section pending Ray's OK): no total/date/vendor; paid status unclear; no category; Job materials/Subcontractors without a job; personal purchase without a payer; a card that isn't a company card; subtotal + tax ≠ total; date before Sep 1 or in the future; hard-to-read image.
+- **Needs clarification** (shown on the page and in the Morning Run, step 4c): no total/date/vendor; paid status unclear; no category; Job materials/Subcontractors without a job; personal purchase without a payer; a card that isn't a company card; subtotal + tax ≠ total; date before Sep 1 or in the future; hard-to-read image.
 
 ## Access
 - New Guru key `receipts` (migration 0006). Collections `receipt_*` are readable/writable with Receipts **or** Budget Guru. No per-person partitions yet.
@@ -34,5 +34,5 @@ Built Dec 16, 2026 in the Lovable Paint Guru app (repo raymondfike/pcof-process-
 ## To finish
 1. Ray: in QuickBooks → Receipts → Manage forwarding email, create the forwarding address and turn it on for raymond@paintcorps.com; paste it in Receipts → Scan & settings. Add company card last-4s.
 2. Ray: snap one real receipt to test; then run "Scan Gmail (backfill to Sep 1)".
-3. Morning Run: add a Receipts section (clarifications, bills due, reimbursements, scan health) — needs Ray's OK to edit the scheduled task.
+3. Done Dec 16: Morning Run step 4c lists clarifications, bills due (urgent within 3 days), ready-to-send count, reimbursements and scan health.
 4. Budget Guru tab: show `bills_due` as committed spend (hub app, pcof-guru).
