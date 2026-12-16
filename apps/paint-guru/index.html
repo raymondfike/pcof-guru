@@ -544,8 +544,7 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
             // Paint Guru in Lovable (Dec 16, 2026): the Team page decides which Gurus each person sees.
             const g = (await safe(() => user.gurus(), [])) || [];
             state.viaTeam = true;
-            state.access = g.slice();
-            if (g.includes("estimate")) state.access.push("paint");
+            state.access = PCOF.accessFromGurus(g);
           } else {
             const snap = await safe(() => db.doc("suite_access/" + state.userId).get(), null);
             state.access = snap && snap.exists ? (snap.data().modules || []) : [];
@@ -554,6 +553,14 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
       } catch (e) { /* render offline */ }
       state.ready = true;
       emit();
+    },
+    /* Team page Guru keys → hub module ids (Dec 16, 2026). Hub modules share the key; the Estimate Guru
+       link is catalog id "paint"; Partners lives in the Ops module. */
+    accessFromGurus(gurus) {
+      const g = Array.isArray(gurus) ? gurus.filter(x => typeof x === "string") : [];
+      const out = g.slice();
+      if (g.includes("estimate")) out.push("paint");
+      return out;
     },
     canSee(moduleId) {
       if (!state.db) return true;          // no backend: show everything read-only
@@ -5253,7 +5260,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
 
   /* ---------------- test registry ---------------- */
   const AREAS = [["core", "Core app"], ["est", "Estimate Guru engine"], ["price", "Pricing vs bid sheet & OW"], ["ops", "Ops Guru"], ["tip", "Trusted Industry Partners"],
-    ["sales", "Sales Guru"], ["budget", "Budget Guru"], ["x", "Cross-app (end to end)"], ["data", "Live data health"], ["harness", "Estimate Guru screens (Claude harness)"]];
+    ["sales", "Sales Guru"], ["budget", "Budget Guru"], ["x", "Cross-app (end to end)"], ["data", "Live data health"], ["access", "Team & access"], ["harness", "Estimate Guru screens (Claude harness)"]];
   const AREA = Object.fromEntries(AREAS);
   const TESTS = [];
   function T(id, area, title, run, fix, opt) { TESTS.push(Object.assign({ id, area, title, run, fix, kind: "logic" }, opt || {})); }
@@ -5552,6 +5559,69 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
     c.ok(!!got, "written"); if (got) c.eq(got.customer, j.customer, "reads back"); await col.doc(j.id).delete();
     const after = await readAll("ops_jobs"); c.ok(!after.some(x => x.id === j.id), "deleted");
   }, () => "The Paint Guru database refused a write or delete; check db rules and that you are the owner.", { kind: "e2e" });
+
+  /* ---------------- tests: Team & access (Dec 16, 2026) ----------------
+     The Team page (Lovable app) decides which Gurus each person can open; the database enforces it.
+     ACC-01..04 run here as whoever is signed in. ACC-H1..H4 run in Claude's harness. */
+  const ACC_GURUS = ["estimate", "ops", "sales", "budget", "cos", "test", "map"];
+  const ACC_COLL = { ops: "ops_jobs", sales: "sales_leads", budget: "budget_actuals", cos: "cos_briefs", test: "test_runs", estimate: "estimates" };
+  async function accUser() { try { return window.claude && window.claude.use ? await window.claude.use("user") : null; } catch (e) { return null; } }
+  async function accGurus(c) {
+    const u = await accUser(); need(c, u && typeof u.gurus === "function", "Team access only exists in the Lovable app (paint-guru-pcof.lovable.app)");
+    const owner = !!(await u.isOwner()); const g = (await u.gurus()) || [];
+    return { owner, gurus: owner ? ACC_GURUS.slice() : g };
+  }
+  T("ACC-01", "access", "Team Gurus map to the right Hub tabs (and Estimate Guru link)", c => {
+    need(c, typeof PCOF.accessFromGurus === "function", "Paint Guru core is older than Dec 16, 2026");
+    c.eq(PCOF.accessFromGurus(["ops"]), ["ops"], "Ops only → Ops tab only");
+    c.eq(PCOF.accessFromGurus(["estimate", "sales"]), ["estimate", "sales", "paint"], "Estimate also shows the Estimate Guru link");
+    c.eq(PCOF.accessFromGurus(null), [], "no Gurus → nothing");
+    const st = PCOF.state, keep = { db: st.db, isOwner: st.isOwner, access: st.access };
+    try {
+      st.db = st.db || {}; st.isOwner = false; st.access = PCOF.accessFromGurus(["ops"]);
+      c.ok(PCOF.canSee("ops"), "Ops-only member sees Ops Guru"); c.ok(!PCOF.canSee("budget"), "…but not Budget Guru", false, PCOF.canSee("budget"));
+      c.ok(!PCOF.canSee("sales") && !PCOF.canSee("cos") && !PCOF.canSee("test"), "…nor Sales, Chief of Staff or Test Guru");
+      st.isOwner = true; c.ok(["ops", "budget", "sales", "cos", "test"].every(m => PCOF.canSee(m)), "admins see every tab");
+    } finally { st.db = keep.db; st.isOwner = keep.isOwner; st.access = keep.access; }
+  }, () => "PCOF.accessFromGurus() and PCOF.canSee() in Paint Guru core decide the Hub tabs; keep them in step with GURUS in src/lib/access.ts (Lovable repo).");
+  T("ACC-02", "access", "Your Hub tabs match your Team page access", async c => {
+    const { owner, gurus } = await accGurus(c);
+    c.note(owner ? "Signed in as an admin" : `Signed in as a member with: ${gurus.join(", ") || "none"}`);
+    for (const m of ["ops", "sales", "budget", "cos", "test"]) c.eq(PCOF.canSee(m), owner || gurus.includes(m), `${m} tab ${owner || gurus.includes(m) ? "shown" : "hidden"}`);
+    c.eq(PCOF.canSee("paint"), owner || gurus.includes("estimate"), "Estimate Guru link follows Estimate access");
+  }, () => "If a tab shows that shouldn't (or the reverse), check the person's ticks on the Team page, then PCOF.init (user.gurus) in Paint Guru core.", { kind: "e2e" });
+  T("ACC-03", "access", "The database lets you read only your Gurus' data", async c => {
+    const { owner, gurus } = await accGurus(c);
+    for (const [g, coll] of Object.entries(ACC_COLL)) {
+      let rows = null, err = null; try { rows = await readAll(coll); } catch (e) { err = e; }
+      if (owner || gurus.includes(g)) c.ok(!err && Array.isArray(rows), `${g}: can read ${coll}`, "readable", err ? String(err.message || err) : "ok");
+      else c.ok(!!err || (Array.isArray(rows) && rows.length === 0), `${g}: ${coll} hidden from you`, "0 rows", err ? "error" : `${rows.length} rows`);
+    }
+    let sm = null; try { sm = await readAll("shared_metrics"); } catch (e) {}
+    c.ok(Array.isArray(sm), "everyone on the team can read shared_metrics");
+  }, () => "Rows from a Guru you don't have means the database rules (can_read_collection / guru_for_collection, Lovable migration 0005) are wrong. Ask Claude: \"run the access harness tests\".", { kind: "e2e" });
+  T("ACC-04", "access", "Writes are allowed in your Gurus and refused outside them", async c => {
+    const { owner, gurus } = await accGurus(c);
+    const id = "zztest-acc-04", ok = [], bad = [];
+    for (const [g, coll] of Object.entries(ACC_COLL)) (owner || gurus.includes(g) ? ok : bad).push([g, coll]);
+    for (const [g, coll] of ok.filter(([g]) => g === "test")) {
+      const col = PCOF.collection(coll); let wrote = false; try { await col.doc(id).set({ zztest: true, at: new Date().toISOString() }); wrote = true; } catch (e) {}
+      c.ok(wrote, `${g}: can write ${coll}`); await delDocs(coll, [id]);
+    }
+    for (const [g, coll] of bad) {
+      const col = PCOF.collection(coll); let refused = false;
+      try { await col.doc(id).set({ zztest: true }); } catch (e) { refused = true; }
+      if (!refused) await delDocs(coll, [id]);
+      c.ok(refused, `${g}: writing ${coll} is refused`, "refused", refused ? "refused" : "WRITTEN");
+    }
+    if (owner) c.note("Admins can write everywhere; the refusal checks run in the harness (ACC-H2) with a ZZTEST member.");
+  }, () => "A write that went through outside your Gurus means can_write_collection is too loose (Lovable migration 0005). Ask Claude: \"run the access harness tests\".", { kind: "e2e" });
+  [["ACC-H1", "Hub shows only a member's Gurus (Ops-only, Estimate+Sales+Budget, admin)"],
+   ["ACC-H2", "Database rules for a ZZTEST member: own Gurus only, shared_metrics read-only, no Process Map, own Team row only"],
+   ["ACC-H3", "Top bar and landing page follow access (canOpen / homeFor unit tests)"],
+   ["ACC-H4", "Team page guards: can't remove yourself or the last admin"]].forEach(([id, title]) =>
+    T(id, "access", title, c => { const r = S.results[id]; c.skip(r && r.harness ? "Last harness result shown" : "Runs in Claude's harness. Ask Claude: \"run the access harness tests\"."); },
+      () => "Ask Claude to run the access harness (tests/tools/access/README.md) and fix the failing step.", { kind: "harness" }));
 
   /* ---------------- tests: live data health (read only) ---------------- */
   T("DATA-01", "data", "Ops jobs are well formed", async c => {

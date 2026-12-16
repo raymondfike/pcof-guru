@@ -42,7 +42,14 @@ Then publish Paint Guru. If a price changes on purpose and the data set isn't re
 - **Mark accepted** (with an optional reason) keeps a known or intended difference out of the open list.
 - A passing re-run closes an open or queued bug.
 
-## Test index (92 tests)
+## Rule: every new feature ships with tests (Dec 16, 2026)
+Ray's standing rule: whenever new functionality is built, its Test Guru tests are added in the same change.
+- **In-app tests** go in `apps/paint-guru/src/testguru.js` (then `python3 tests/tools/inline-testguru.py`). They cover logic and, where it makes sense, a live read or a ZZTEST write-and-delete as the signed-in person.
+- **Harness tests** (`kind: "harness"`) cover what Test Guru can't do from inside the app: screens in Playwright, database rules, and server code. Their scripts live in `tests/tools/<area>/` with a README. Claude runs them and records each result as `test_results/<id>` with `harness: true`.
+- **Lovable app code** gets vitest unit tests in raymondfike/pcof-process-map, referenced by a harness test id.
+- This index, the Master Index change log and the Project doc `tests/test-guru-catalog.md` are updated with the new ids.
+
+## Test index (100 tests)
 
 ### Core app (4)
 
@@ -156,6 +163,17 @@ Then publish Paint Guru. If a price changes on purpose and the data set isn't re
 - `DATA-04` Scheduled active jobs have a job length _(data)_
 - `DATA-05` Active partners have complete paperwork _(data)_
 - `DATA-06` No ZZTEST records left behind _(data)_
+
+### Team & access (8)
+
+- `ACC-01` Team Gurus map to the right Hub tabs (and Estimate Guru link) _(logic)_
+- `ACC-02` Your Hub tabs match your Team page access _(e2e, Lovable app only)_
+- `ACC-03` The database lets you read only your Gurus' data _(e2e, Lovable app only)_
+- `ACC-04` Writes are allowed in your Gurus and refused outside them _(e2e, Lovable app only; a ZZTEST write is deleted straight away)_
+- `ACC-H1` Hub shows only a member's Gurus (Ops-only, Estimate+Sales+Budget, admin) _(harness: tests/tools/access/hub-access.py)_
+- `ACC-H2` Database rules for a ZZTEST member _(harness: tests/tools/access/rls-check.sql, rolled back)_
+- `ACC-H3` Top bar and landing page follow access _(harness: vitest src/lib/access.test.ts)_
+- `ACC-H4` Team page guards: can't remove yourself or the last admin _(harness: vitest src/lib/team-rules.test.ts)_
 
 ### Estimate Guru screens (Claude harness) (6)
 
