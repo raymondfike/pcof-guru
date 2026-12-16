@@ -83,6 +83,9 @@
   .tab.tool[aria-pressed="true"]{color:var(--white); border-color:var(--sky);}
   .panel.drawer{left:auto; width:min(460px,100%); z-index:19; background:var(--bg); border-left:1px solid var(--border); box-shadow:-20px 0 34px -20px rgba(2,8,22,0.9);}
   .drawer-head{flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px 6px 14px; background:var(--bg-2); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:3;}
+  .drawer-acts{display:flex; gap:6px; margin-left:auto;}
+  .drawer-pill{min-height:34px; padding:0 12px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:0.78rem; font-weight:700; cursor:pointer; white-space:nowrap;}
+  .drawer-pill:hover{border-color:var(--sky);}
   .drawer-head strong{font-family:"Archivo", ui-sans-serif, system-ui, sans-serif; font-size:0.9rem; letter-spacing:0.02em; text-transform:uppercase;}
   #reference.drawer .drawer-head{margin:-16px -16px 0;}
   @media (min-width: 1000px){ body.drawer-open #estimate{padding-right:472px;} }
@@ -185,7 +188,7 @@
   .empty-state p{font-size:0.88rem; line-height:1.5; margin:0;}
 
   .chips{
-    flex:none; display:flex; gap:8px; padding:10px 12px; overflow-x:auto;
+    flex:none; display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px;
     border-top:1px solid var(--border); background:var(--bg-2);
   }
   .chips::-webkit-scrollbar{display:none;}
@@ -788,7 +791,7 @@
     </button>
     <svg class="badge-sm" aria-hidden="true"><use href="#guru-badge"></use></svg>
     <div class="brand-text">
-      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 88 — published Dec 12, 2026 (Export all data for the Lovable move, in Saved)">v88</span></h1>
+      <h1>Estimate Guru <span class="ver-pill" id="pg-ver" title="Estimate Guru version 89 — published Dec 16, 2026 (New chat and Chats buttons in Ask Her; all quick-start chips visible)">v89</span></h1>
       <p>Estimator · Paint Corps Frisco <span class="web-pill" id="web-pill" hidden></span></p>
     </div>
     <button class="icon-btn voice-toggle" id="voice-btn" type="button" aria-pressed="false" aria-label="Read replies aloud automatically" title="Auto-read replies: off" hidden>
@@ -835,7 +838,7 @@
 
 <main>
   <section class="panel drawer" id="chat" hidden aria-label="Ask Her">
-    <div class="drawer-head"><strong>Ask Her</strong><button class="icon-btn drawer-x" type="button" data-close-drawer aria-label="Close Ask Her and return to the estimate"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="drawer-head"><strong>Ask Her</strong><span class="drawer-acts"><button class="drawer-pill" type="button" id="chat-history-btn" aria-label="Chat history">Chats</button><button class="drawer-pill" type="button" id="chat-new-btn" aria-label="Start a new chat">+ New chat</button></span><button class="icon-btn drawer-x" type="button" data-close-drawer aria-label="Close Ask Her and return to the estimate"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="log" aria-live="polite">
       <div class="empty-state" id="empty-state">
         <svg class="badge-lg" aria-hidden="true"><use href="#guru-badge"></use></svg>
@@ -6845,6 +6848,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
   sidebarClose.addEventListener('click', closeSidebar);
   sidebarBackdrop.addEventListener('click', closeSidebar);
   newChatBtn.addEventListener('click', function(){ newChat(); });
+  // v89 (Dec 16, 2026): New chat and Chats right in the Ask Her header (they used to live only in the ☰ menu)
+  var chatNewBtn = document.getElementById('chat-new-btn'), chatHistBtn = document.getElementById('chat-history-btn');
+  if (chatNewBtn) chatNewBtn.addEventListener('click', function(){ newChat(); });
+  if (chatHistBtn) chatHistBtn.addEventListener('click', function(){ var t = document.getElementById('menu-btn') || document.querySelector('[aria-label="Open chat history"], [aria-label="Chat history"].icon-btn'); if (t && t !== chatHistBtn) t.click(); else document.body.classList.add('sidebar-open'); });
 
   // ---------- chat sessions (retained, titled, in the sidebar) ----------
   function autoTitle(){
