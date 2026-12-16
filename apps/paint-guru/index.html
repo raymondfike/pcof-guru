@@ -540,8 +540,16 @@ tr.sep td{border-top:2px solid var(--line);color:var(--muted)}
         state.isOwner = user ? !!(await safe(() => user.isOwner(), false)) : false;
         state.userId = user ? await safe(() => user.id(), null) : null;
         if (db && state.userId && !state.isOwner) {
-          const snap = await safe(() => db.doc("suite_access/" + state.userId).get(), null);
-          state.access = snap && snap.exists ? (snap.data().modules || []) : [];
+          if (user && typeof user.gurus === "function") {
+            // Paint Guru in Lovable (Dec 16, 2026): the Team page decides which Gurus each person sees.
+            const g = (await safe(() => user.gurus(), [])) || [];
+            state.viaTeam = true;
+            state.access = g.slice();
+            if (g.includes("estimate")) state.access.push("paint");
+          } else {
+            const snap = await safe(() => db.doc("suite_access/" + state.userId).get(), null);
+            state.access = snap && snap.exists ? (snap.data().modules || []) : [];
+          }
         }
       } catch (e) { /* render offline */ }
       state.ready = true;
@@ -5773,7 +5781,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.PCEstimator;
       if (c.kind !== "internal") return c;
       const m = PCOF.modules().find(x => x.id === c.id);
       return Object.assign({}, c, m ? { name: m.name, tagline: m.tagline, home: m.home, mod: m } : {});
-    }).filter(e => e.kind !== "internal" ? true : PCOF.canSee(e.id));
+    }).filter(e => PCOF.canSee(e.id) || (e.kind !== "internal" && !PCOF.state.viaTeam));
   }
   function currentModule() {
     const t = PCOF.route();
