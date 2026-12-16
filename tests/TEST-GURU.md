@@ -49,7 +49,7 @@ Ray's standing rule: whenever new functionality is built, its Test Guru tests ar
 - **Lovable app code** gets vitest unit tests in raymondfike/pcof-process-map, referenced by a harness test id.
 - This index, the Master Index change log and the Project doc `tests/test-guru-catalog.md` are updated with the new ids.
 
-## Test index (100 tests)
+## Test index (110 tests)
 
 ### Core app (4)
 
@@ -174,6 +174,23 @@ Ray's standing rule: whenever new functionality is built, its Test Guru tests ar
 - `ACC-H2` Database rules for a ZZTEST member _(harness: tests/tools/access/rls-check.sql, rolled back)_
 - `ACC-H3` Top bar and landing page follow access _(harness: vitest src/lib/access.test.ts)_
 - `ACC-H4` Team page guards: can't remove yourself or the last admin _(harness: vitest src/lib/team-rules.test.ts)_
+
+### Receipts (Budget Guru feature) (10)
+
+All are harness tests: vitest in raymondfike/pcof-process-map, `src/lib/receipts.test.ts`, with ZZTEST data. Added Dec 16, 2026.
+
+- `REC-01` Paid or still owed, from the wording (payment received, card ending, amount due, zero balance due, unclear) _(harness)_
+- `REC-02a` A clear paid receipt is ready to review _(harness)_
+- `REC-02b` A non-expense email is dropped; an unpaid invoice becomes a bill _(harness)_
+- `REC-02c` Needs clarification: missing total, Job materials without a job, AI and wording disagree, unknown card, personal purchase without a payer _(harness)_
+- `REC-02d` Job picked at capture wins; an unknown AI job id is ignored _(harness)_
+- `REC-03` A person's edits: fixing the total clears the question, marking a bill paid moves it to review, ignore and restore _(harness)_
+- `REC-04` Duplicates across sources: vendor, total and date within a day, or the same file _(harness)_
+- `REC-05` Drive file name, Gmail search from Sep 1, bills by month, queue counts, Send-to-QuickBooks rules, the Asana "Pay" task _(harness)_
+- `REC-06` Who can open Receipts: Receipts-only, Budget, others _(harness)_
+- `REC-07` Sherwin-Williams account: an SW charge is a paid purchase even with balance-due wording, skips the card check, and the monthly SW statement stays a bill _(harness)_
+
+Database rule check (Lovable migration 0006, rolled back): a Receipts-only member can read and write receipt_items but not budget_actuals; a Budget-only member can read receipt_items.
 
 ### Estimate Guru screens (Claude harness) (6)
 
