@@ -66,14 +66,12 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
 - v86: sold packages go to Ops Guru through the Drive inbox (see below).
 - v87: sold packages also post a shared-database event (instant in the Lovable app).
 
-## Ask Her knows F7 (Estimate Guru v93, Dec 18, 2026)
+## Ask Her uses F7 (Estimate Guru v93, Dec 18, 2026)
 
-- The F7 Winter Sales Boot Camp workbook (Contractor Freedom, 2026) is Paint Corps Frisco's sales playbook. A verified transcription (all 158 pages, tables rebuilt, Ray's handwritten notes kept separate) is in OneDrive `1. Paint Corps\Knowledge\F7 KB`.
-- **Internal only** (the book's confidentiality agreement, p. 7): the text lives only on the server in the Lovable app (`src/lib/f7/f7-kb.json`, `f7.server.ts`), never in this repo, `public/` or the browser bundle. Lookups need sign-in and Estimate or Sales Guru access (`f7.functions.ts`). Ask Her never puts it in anything a customer sees.
-- Ask Her's prompt now carries an F7 summary (7 steps, Red Zone order, DNS Recovery rule) in place of the older 5-step scripts; F7 wins where they differ, and the Paint Corps promotions stay. Ray quotes proposals as good for 6 months (his change to the Focus script).
-- In the Lovable app she gets three tools through the bridge's `window.claude.use('f7')`: `f7_lookup` (situation → plays and pages), `f7_pages` (exact pages) and `f7_ray_notes`. Answers lead with **Say:** the exact line, then **Play:** name and page. In the Claude artifact, F7 isn't available and she says so.
-- Field Reference "Sales process" card shows the 7 steps and the Red Zone order.
-- Tests: F7-H1…H4 (vitest in pcof-process-map) and HAR-08.
+- F7 is Paint Corps Frisco's sales playbook. It is **internal only** (Contractor Freedom's confidentiality agreement), and this repo is public, so **no F7 content goes in this repo**. The book, Ask Her's F7 briefing and Ray's notes live only on the server in the private Lovable repo, behind sign-in and Estimate or Sales Guru access. The verified transcription is in OneDrive `1. Paint Corps\Knowledge\F7 KB`.
+- In the Lovable app the page gets `window.claude.use('f7')` (search, pages, notes, summary). Ask Her fetches her F7 briefing from it at start-up and gets three tools: `f7_lookup`, `f7_pages`, `f7_ray_notes`. Answers lead with **Say:** then **Play:** and the page. In the Claude artifact, F7 isn't available and she says so.
+- The older 5-step sales paragraph is gone from her prompt; the Paint Corps promotions stay.
+- Tests: F7-H1…H4 (vitest in the Lovable repo) and HAR-08.
 
 ## Ops Guru · Calendar (Dec 12, 2026)
 
