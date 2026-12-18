@@ -49,7 +49,7 @@ Ray's standing rule: whenever new functionality is built, its Test Guru tests ar
 - **Lovable app code** gets vitest unit tests in raymondfike/pcof-process-map, referenced by a harness test id.
 - This index, the Master Index change log and the Project doc `tests/test-guru-catalog.md` are updated with the new ids.
 
-## Test index (111 tests)
+## Test index (116 tests)
 
 ### Core app (4)
 
@@ -201,6 +201,16 @@ Database rule check (Lovable migration 0006, rolled back): a Receipts-only membe
 - `HAR-05` Deep link #est-<id> opens the saved estimate _(harness)_
 - `HAR-06` GC estimate with no company keeps the customer name as title _(harness)_
 - `HAR-07` Price bar shows OW and spreadsheet prices (with % vs ours) for the open package; hidden in Customer view _(harness, tests/tools/estimate/price-bar-refs.py)_
+- `HAR-08` Ask Her gets the F7 tools (f7_lookup, f7_pages, f7_ray_notes), the F7 summary and the Say/Play answer format; none of it where F7 isn't available; Field Reference shows the 7 steps and no book script _(harness, tests/tools/estimate/ask-her-f7.py)_
+
+### F7 sales playbook in Ask Her (4)
+
+Added Dec 18, 2026. The book text lives only on the server in the Lovable app (`src/lib/f7/f7-kb.json`, read by `f7.server.ts`), behind sign-in and Estimate or Sales Guru access. Vitest in raymondfike/pcof-process-map, `src/lib/f7-search.test.ts`.
+
+- `F7-H1` The knowledge base has all 158 pages with text, the rebuilt tables (Red Zone flow, Play Finder, worksheet, scorecard), and Ray's notes kept apart from the book _(harness)_
+- `F7-H2` A homeowner's words find the right play (spouse, think about it, email it, ChatGPT, most expensive, other quotes, just as good, another project first, Red Zone flow, OLD CARTS), with plays and pages named, size capped _(harness)_
+- `F7-H3` The book never sits in a public file, and only server code imports it _(harness)_
+- `F7-H4` Who can look it up: signed-in members with Estimate or Sales Guru access; others get "needs Estimate Guru or Sales Guru access" _(harness: server function check in src/lib/f7.functions.ts; run by hand with a member who has neither)_
 
 ## First run, Dec 12, 2026 (test harness, mock database)
 Results: 76 passed, 8 skipped (6 browser-harness tests, plus 2 siding checks skipped on a doors-only job), and 8 failed. All 8 failures are real pricing differences to review:

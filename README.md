@@ -66,6 +66,15 @@ Runs as the PCOF Morning Run (`scheduled-tasks/pcof-morning-run.md`, v3 Dec 3, 2
 - v86: sold packages go to Ops Guru through the Drive inbox (see below).
 - v87: sold packages also post a shared-database event (instant in the Lovable app).
 
+## Ask Her knows F7 (Estimate Guru v93, Dec 18, 2026)
+
+- The F7 Winter Sales Boot Camp workbook (Contractor Freedom, 2026) is Paint Corps Frisco's sales playbook. A verified transcription (all 158 pages, tables rebuilt, Ray's handwritten notes kept separate) is in OneDrive `1. Paint Corps\Knowledge\F7 KB`.
+- **Internal only** (the book's confidentiality agreement, p. 7): the text lives only on the server in the Lovable app (`src/lib/f7/f7-kb.json`, `f7.server.ts`), never in this repo, `public/` or the browser bundle. Lookups need sign-in and Estimate or Sales Guru access (`f7.functions.ts`). Ask Her never puts it in anything a customer sees.
+- Ask Her's prompt now carries an F7 summary (7 steps, Red Zone order, DNS Recovery rule) in place of the older 5-step scripts; F7 wins where they differ, and the Paint Corps promotions stay. Ray quotes proposals as good for 6 months (his change to the Focus script).
+- In the Lovable app she gets three tools through the bridge's `window.claude.use('f7')`: `f7_lookup` (situation → plays and pages), `f7_pages` (exact pages) and `f7_ray_notes`. Answers lead with **Say:** the exact line, then **Play:** name and page. In the Claude artifact, F7 isn't available and she says so.
+- Field Reference "Sales process" card shows the 7 steps and the Red Zone order.
+- Tests: F7-H1…H4 (vitest in pcof-process-map) and HAR-08.
+
 ## Ops Guru · Calendar (Dec 12, 2026)
 
 `#ops-cal`, a tab beside the job board (code in `apps/paint-guru/src/ops.js`, "Calendar" block; CSS at the end of `src/ops.css`). Reads `ops_jobs` and `ops_partners`; writes nothing.
